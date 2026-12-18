@@ -1,0 +1,7 @@
+output "workspace_ids" {
+  value = { for k, ws in tfe_workspace.this : k => ws.id }
+}
+
+output "workspace_urls" {
+  value = { for k, ws in tfe_workspace.this : k => ws.html_url }
+}
