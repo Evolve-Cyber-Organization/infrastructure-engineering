@@ -20,7 +20,7 @@ provider "aws" "this" {
       tags = {
         Terraform   = "true"
         Environment = var.environment
-        Stack       = "wordpress"
+        Stack       = "application"
         ManagedBy   = "DevOps"
       }
     }

@@ -34,7 +34,7 @@ data "aws_iam_policy_document" "trust" {
 
 # Extra permissions the stacks need besides the managed policies in main.tf
 data "aws_iam_policy_document" "extra" {
-  # The wordpress stack creates an IAM role and instance profile for the web server.
+  # The application stack creates an IAM role and instance profile for the web server.
   # Only names that start with "wordpress-" are allowed.
   statement {
     actions = [

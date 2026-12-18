@@ -1,6 +1,6 @@
 resource "tfe_project" "this" {
   name        = var.project_name
-  description = "WordPress on AWS: infrastructure, database and wordpress stacks"
+  description = "WordPress on AWS: infrastructure, database and application stacks"
 }
 
 resource "tfe_stack" "this" {
@@ -18,8 +18,8 @@ resource "tfe_stack" "this" {
   }
 }
 
-# The wordpress stack was created before for_each was added; keep it (safe to delete after one apply)
+# The application stack used to be called "wordpress"; rename it in place (safe to delete after one apply)
 moved {
-  from = tfe_stack.wordpress
-  to   = tfe_stack.this["wordpress"]
+  from = tfe_stack.this["wordpress"]
+  to   = tfe_stack.this["application"]
 }

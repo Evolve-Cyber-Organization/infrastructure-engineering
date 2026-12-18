@@ -50,7 +50,7 @@ deployment "prod" {
   }
 }
 
-# Share the database address with the wordpress stack
+# Share the database address with the application stack
 publish_output "db" {
   description = "Database endpoint and password secret for each environment"
   value = {

@@ -13,5 +13,5 @@ variable "project" {
 variable "stacks" {
   description = "Stacks in the project that may use the AWS role"
   type        = list(string)
-  default     = ["infrastructure", "database", "wordpress"]
+  default     = ["infrastructure", "database", "application"]
 }

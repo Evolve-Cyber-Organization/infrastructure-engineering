@@ -37,7 +37,7 @@ deployment "prod" {
   }
 }
 
-# Share the VPC values with the database and wordpress stacks (linked stacks).
+# Share the VPC values with the database and application stacks (linked stacks).
 # Other stacks read them as upstream_input.infrastructure.vpc["dev"].vpc_id, and so on.
 publish_output "vpc" {
   description = "VPC ID, CIDR and subnets for each environment"

@@ -29,6 +29,6 @@ variable "stacks" {
   default = {
     infrastructure = "VPC and subnets for dev, qa and prod"
     database       = "MySQL (RDS) for WordPress. Reads the VPC from the infrastructure stack."
-    wordpress      = "WordPress web server. Reads the VPC and the database from the other stacks."
+    application    = "WordPress web server. Reads the VPC and the database from the other stacks."
   }
 }
