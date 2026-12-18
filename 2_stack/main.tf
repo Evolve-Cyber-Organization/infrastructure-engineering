@@ -8,12 +8,12 @@ resource "tfe_project" "this" {
   description = "VPC, RDS and app SG for terraform-cloud-demo2"
 }
 
-# The three tiers are deployed as one Terraform Stack (see ../3_stack_resources)
+# The three tiers are deployed as one Terraform Stack (see ../stack_config)
 resource "tfe_stack" "three_tier" {
   name              = "three-tier-stack"
   description       = "VPC, DB subnet group and app SG as one stack with dev/prod deployments"
   project_id        = tfe_project.this.id
-  working_directory = "3_stack_resources"
+  working_directory = "stack_config"
 
   vcs_repo {
     identifier                 = var.github_repo

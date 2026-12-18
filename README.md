@@ -85,23 +85,30 @@ By the end of this class you can:
  │ 2_stack    ──apply───┼───────────▶│ project "three-tier" │      │                      │
  │                      │            │ stack  "three-tier-  │      │                      │
  │ git push ────────────┼──GitHub───▶│        stack"        │─────▶│ dev  (us-east-1)     │
- │ 3_stack_resources    │            │   ├─ deployment dev  │ OIDC │ prod (us-east-2)     │
+ │ stack_config         │            │   ├─ deployment dev  │ OIDC │ prod (us-east-2)     │
  │ modules              │            │   └─ deployment prod │      │  VPC, subnets, SG... │
  └──────────────────────┘            └──────────────────────┘      └──────────────────────┘
 ```
 
-## Folders (in the order you use them)
+## Folders
+
+**Numbered folders: you run `terraform apply` in them, in this order.**
 
 ```
-1_aws_iam/            Lesson 1: lets HCP Terraform log in to AWS
-2_stack/              Lesson 2: creates the project and the stack in HCP Terraform
-3_stack_resources/    Lesson 3: what the stack builds in AWS
+1_aws_iam/      Lesson 1: lets HCP Terraform log in to AWS
+2_stack/        Lesson 2: creates the project and the stack in HCP Terraform
+```
+
+**Folders without a number: HCP Terraform runs them. You only edit and push.**
+
+```
+stack_config/   Lesson 3: the stack config HCP Terraform reads on every push
 ├── components.tfcomponent.hcl    which modules to use and how they connect
 ├── providers.tfcomponent.hcl     how to connect to AWS
 ├── variables.tfcomponent.hcl     inputs each deployment must give
 ├── outputs.tfcomponent.hcl       values shown after a deployment
 └── deployments.tfdeploy.hcl      the dev and prod deployments
-modules/              the real code: vpc, rds, sg (used by 3_stack_resources)
+modules/        the real code: vpc, rds, sg (used by stack_config)
 ```
 
 ### Change these to your own values first
@@ -110,7 +117,7 @@ modules/              the real code: vpc, rds, sg (used by 3_stack_resources)
 |------|----------------|
 | `1_aws_iam/variables.tf` | `organization`: your HCP Terraform organization name |
 | `2_stack/variables.tf` | `organization`: same name. `github_repo`: `your-github-name/your-fork-name` |
-| `3_stack_resources/deployments.tfdeploy.hcl` | the 12-digit number in `role_arn`: your AWS account ID |
+| `stack_config/deployments.tfdeploy.hcl` | the 12-digit number in `role_arn`: your AWS account ID |
 
 Commit and push these changes before Lesson 3.
 
@@ -175,7 +182,7 @@ we use Terraform itself, with the `tfe` provider. That way the setup is code, to
 |---|---|
 | `data "tfe_github_app_installation"` | Finds your GitHub connection by your GitHub username |
 | `resource "tfe_project"` | Creates the `three-tier` project |
-| `resource "tfe_stack"` | Creates `three-tier-stack` and points it at the `3_stack_resources` folder of your repo |
+| `resource "tfe_stack"` | Creates `three-tier-stack` and points it at the `stack_config` folder of your repo |
 
 ### Lab 2
 
@@ -205,7 +212,12 @@ It says **no configurations** yet. That is expected: it has not read your code y
 | Pass data with `terraform_remote_state` | Components pass data directly: `component.vpc.vpc_id` |
 | `terraform plan` / `apply` on your laptop | HCP Terraform plans after you push to GitHub |
 
-### Code walkthrough (`3_stack_resources/`)
+### Code walkthrough (`stack_config/`)
+
+You never run `terraform apply` in this folder. HCP Terraform reads it on every push.
+`modules/` says **what** to build. `stack_config/` says **which** modules, **where**
+(dev, prod) and **how to log in** to AWS. Modules cannot hold that, because they have
+no provider blocks.
 
 1. **`components.tfcomponent.hcl`**: three components. `rds` and `sg` use outputs from `vpc`:
    ```hcl
@@ -235,7 +247,7 @@ It says **no configurations** yet. That is expected: it has not read your code y
 
 1. Check the stack code on your laptop:
    ```bash
-   cd 3_stack_resources
+   cd stack_config
    terraform stacks init
    terraform stacks validate
    cd ..
@@ -261,7 +273,7 @@ You see `stack-dev` in one region and `stack-prod` in the other.
 
 ### Lab 4: pick one or more
 
-1. **Add a tag.** In `3_stack_resources/providers.tfcomponent.hcl`, add `Owner = "your-name"`
+1. **Add a tag.** In `stack_config/providers.tfcomponent.hcl`, add `Owner = "your-name"`
    under `default_tags`. Push it. Both deployments plan a change. Approve them.
 2. **Add a `staging` deployment.** Copy the `dev` block in `deployments.tfdeploy.hcl`,
    rename it to `staging`, and use region `us-west-2` and CIDR `10.30.0.0/16`. Push it.
