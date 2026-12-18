@@ -5,8 +5,8 @@ required_providers {
   }
 }
 
-# One AWS provider per deployment, authenticated with HCP Terraform's OIDC token
-# (no static AWS keys). The role is created by ../1_aws_iam.
+# One AWS provider per deployment. It logs in with HCP Terraform's OIDC token
+# and the IAM role created by ../../1_aws_iam (no saved AWS keys).
 provider "aws" "this" {
   config {
     region = var.region
@@ -20,8 +20,8 @@ provider "aws" "this" {
       tags = {
         Terraform   = "true"
         Environment = var.environment
+        Stack       = "database"
         ManagedBy   = "DevOps"
-        TriggeredBy = "stack"
       }
     }
   }

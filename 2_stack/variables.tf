@@ -1,23 +1,34 @@
 variable "organization" {
-  description = "Terraform Cloud organization"
+  description = "Your HCP Terraform organization name"
   type        = string
   default     = "Sadykov"
 }
 
 variable "project_name" {
-  description = "Terraform Cloud project the stack lives in"
+  description = "HCP Terraform project that holds the stacks"
   type        = string
-  default     = "three-tier"
+  default     = "wordpress"
 }
 
 variable "github_repo" {
-  description = "GitHub repo (owner/name) the stack pulls code from"
+  description = "Your GitHub repo (owner/name) that the stacks read code from"
   type        = string
   default     = "farrukh90/terraform-cloud-demo2"
 }
 
 variable "branch" {
-  description = "Branch the stack tracks"
+  description = "Branch the stacks watch"
   type        = string
   default     = "main"
+}
+
+# Stack name => what it builds. Each stack reads stack_config/<name>.
+variable "stacks" {
+  description = "Stacks to create"
+  type        = map(string)
+  default = {
+    infrastructure = "VPC and subnets for dev, qa and prod"
+    database       = "MySQL (RDS) for WordPress. Reads the VPC from the infrastructure stack."
+    wordpress      = "WordPress web server. Reads the VPC and the database from the other stacks."
+  }
 }

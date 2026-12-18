@@ -1,6 +1,6 @@
 # Terraform Stacks on HCP Terraform: Class Guide
 
-Build the same AWS network in two environments (`dev` and `prod`) from one copy of
+Build the same AWS network in three environments (`dev`, `qa` and `prod`) from one copy of
 code, using **Terraform Stacks** on **HCP Terraform** (also called Terraform Cloud).
 
 ---
@@ -11,7 +11,7 @@ code, using **Terraform Stacks** on **HCP Terraform** (also called Terraform Clo
 |---|---|
 | **Level** | Beginner. You have written basic Terraform before. |
 | **Length** | About 3 hours (5 lessons), plus homework |
-| **You will build** | A VPC, a DB subnet group and a security group, in `dev` and `prod` |
+| **You will build** | A VPC, a DB subnet group and a security group, in `dev`, `qa` and `prod` |
 | **Cost** | $0 if you clean up. No NAT gateway and no servers are created. |
 
 ### What you will learn
@@ -21,7 +21,7 @@ By the end of this class you can:
 1. Explain what a **stack**, **component** and **deployment** are
 2. Let HCP Terraform log in to AWS **without saving any keys** (OIDC)
 3. Create an HCP Terraform **project** and **stack** with Terraform code
-4. Deploy one stack to **two environments** and approve the plans
+4. Deploy one stack to **three environments** and approve the plans
 5. Change the stack, redeploy it, and **tear it down** safely
 
 ---
@@ -53,10 +53,54 @@ By the end of this class you can:
 
 ### Set up before Lesson 1
 
-1. **Fork** this repo to your own GitHub account, then clone your fork.
-2. In HCP Terraform, open **Organization Settings → Version Control → Providers** and
-   connect **GitHub (GitHub App)**. Allow it to see your fork.
-3. Run `terraform login` and follow the steps.
+1. **Fork** this repo to your own GitHub account, then clone your fork:
+   ```bash
+   git clone https://github.com/<your-github-name>/terraform-cloud-demo2.git
+   cd terraform-cloud-demo2
+   ```
+2. **Connect GitHub to HCP Terraform.** Open **Organization Settings → Version Control →
+   Providers**, click **Add a VCS provider**, and choose **GitHub → GitHub App**. When
+   GitHub asks, allow it to see your fork.
+3. **Log in to HCP Terraform** from your laptop (see below).
+4. **Log in to AWS** from your laptop (see below).
+
+### Log in to HCP Terraform (`terraform login`)
+
+Your laptop needs a token so Terraform can create the project and the stack in Lesson 2.
+
+1. Run:
+   ```bash
+   terraform login
+   ```
+2. Terraform asks: `Do you want to proceed?` Type `yes`.
+3. Your browser opens the HCP Terraform **Tokens** page. Sign in if asked.
+4. Give the token a description, such as `my laptop`, and click **Generate token**.
+5. Copy the token and paste it into the terminal. You will not see it as you paste. Press **Enter**.
+6. You see `Welcome to HCP Terraform!`. You are logged in.
+
+Terraform saves the token here:
+
+| Laptop | File |
+|---|---|
+| Mac / Linux | `~/.terraform.d/credentials.tfrc.json` |
+| Windows | `%APPDATA%\terraform.d\credentials.tfrc.json` |
+
+> Treat this token like a password. Never put it in a `.tf` file or push it to GitHub.
+> To log out, run `terraform logout`.
+
+### Log in to AWS (`aws configure`)
+
+Lesson 1 runs from your laptop and creates an IAM role, so your laptop needs AWS access.
+
+```bash
+aws configure        # paste your access key, secret key, and region us-east-1
+aws sts get-caller-identity
+```
+
+The second command prints your 12-digit **account ID**. Write it down: you need it in
+`stack_config/deployments.tfdeploy.hcl`.
+
+> If your company uses AWS SSO, run `aws configure sso` and then `aws sso login` instead.
 
 ---
 
@@ -70,7 +114,7 @@ By the end of this class you can:
 | **Module** | A folder of Terraform code you can reuse (`modules/`) |
 | **Stack** | A group of modules that HCP Terraform deploys together |
 | **Component** | One module used inside a stack |
-| **Deployment** | One copy of the stack, like `dev` or `prod` |
+| **Deployment** | One copy of the stack, like `dev`, `qa` or `prod` |
 | **OIDC** | A way for HCP Terraform to log in to AWS with a short-lived token instead of saved keys |
 | **IAM role** | An AWS identity with permissions. HCP Terraform "becomes" this role during a run. |
 
@@ -82,11 +126,11 @@ By the end of this class you can:
         Your laptop                         HCP Terraform                     AWS
  ┌──────────────────────┐            ┌──────────────────────┐      ┌──────────────────────┐
  │ 1_aws_iam  ──apply───┼────────────┼──────────────────────┼─────▶│ IAM role + OIDC trust│
- │ 2_stack    ──apply───┼───────────▶│ project "three-tier" │      │                      │
- │                      │            │ stack  "three-tier-  │      │                      │
- │ git push ────────────┼──GitHub───▶│        stack"        │─────▶│ dev  (us-east-1)     │
- │ stack_config         │            │   ├─ deployment dev  │ OIDC │ prod (us-east-2)     │
- │ modules              │            │   └─ deployment prod │      │  VPC, subnets, SG... │
+ │ 2_stack    ──apply───┼───────────▶│ project "wordpress"  │      │                      │
+ │                      │            │ stack "wordpress"    │      │                      │
+ │ git push ────────────┼──GitHub───▶│   ├─ deployment dev  │─────▶│ dev  (us-east-1)     │
+ │ stack_config         │            │   ├─ deployment qa   │ OIDC │ qa   (us-east-2)     │
+ │ modules              │            │   └─ deployment prod │      │ prod (us-west-2)     │
  └──────────────────────┘            └──────────────────────┘      └──────────────────────┘
 ```
 
@@ -103,11 +147,11 @@ By the end of this class you can:
 
 ```
 stack_config/   Lesson 3: the stack config HCP Terraform reads on every push
-├── components.tfcomponent.hcl    which modules to use and how they connect
-├── providers.tfcomponent.hcl     how to connect to AWS
-├── variables.tfcomponent.hcl     inputs each deployment must give
-├── outputs.tfcomponent.hcl       values shown after a deployment
-└── deployments.tfdeploy.hcl      the dev and prod deployments
+├── main.tfcomponent.hcl         which modules to use and how they connect
+├── provider.tfcomponent.hcl     how to connect to AWS
+├── variables.tfcomponent.hcl    inputs each deployment must give
+├── output.tfcomponent.hcl       values shown after a deployment
+└── deployments.tfdeploy.hcl     the dev, qa and prod deployments
 modules/        the real code: vpc, rds, sg (used by stack_config)
 ```
 
@@ -131,13 +175,10 @@ Commit and push these changes before Lesson 3.
 
 ### Concepts
 
-The old way saves `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in HCP Terraform.
-Those keys never expire, and anyone who gets them can use your account.
-
-The OIDC way works like this:
+HCP Terraform logs in to AWS with **OIDC**. It works like this:
 
 1. For every run, HCP Terraform creates a short-lived **token**. The token says who is
-   asking, for example: *organization Sadykov, project three-tier, stack three-tier-stack*.
+   asking, for example: *organization Sadykov, project wordpress, stack wordpress*.
 2. AWS checks the token against a **trust policy** that says which stack is allowed in.
 3. If the check passes, AWS hands back temporary keys that last about 1 hour.
 
@@ -160,7 +201,7 @@ terraform apply
 cd ..
 ```
 
-**Check:** in the AWS console, open **IAM → Roles** and find `hcp-terraform-three-tier-stack`.
+**Check:** in the AWS console, open **IAM → Roles** and find `hcp-terraform-wordpress`.
 Open its **Trust relationships** tab and read the condition.
 
 > Ask: what would happen if someone else's stack tried to use this role?
@@ -181,8 +222,8 @@ we use Terraform itself, with the `tfe` provider. That way the setup is code, to
 | Code | What it does |
 |---|---|
 | `data "tfe_github_app_installation"` | Finds your GitHub connection by your GitHub username |
-| `resource "tfe_project"` | Creates the `three-tier` project |
-| `resource "tfe_stack"` | Creates `three-tier-stack` and points it at the `stack_config` folder of your repo |
+| `resource "tfe_project"` | Creates the `wordpress` project |
+| `resource "tfe_stack"` | Creates the `wordpress` stack and points it at the `stack_config` folder of your repo |
 
 ### Lab 2
 
@@ -193,20 +234,20 @@ terraform apply
 cd ..
 ```
 
-**Check:** in HCP Terraform, open **Projects → three-tier**. You see `three-tier-stack`.
+**Check:** in HCP Terraform, open **Projects → wordpress**. You see the `wordpress` stack.
 It says **no configurations** yet. That is expected: it has not read your code yet.
 
 ---
 
 ## Lesson 3: Inside a stack, then deploy it
 
-**Goal:** `dev` and `prod` are both built in AWS.
+**Goal:** `dev`, `qa` and `prod` are all built in AWS.
 
 ### Concepts: stack files vs normal Terraform
 
 | Normal Terraform | Stack |
 |---|---|
-| `*.tf` files | `*.tfcomponent.hcl` and `*.tfdeploy.hcl` files |
+| `*.tf` files | `*.tfcomponent.hcl` and `*.tfdeploy.hcl` files. Only the ending matters, so we name them like normal Terraform: `main`, `provider`, `variables`, `output`. |
 | `module` blocks | `component` blocks |
 | One state for each folder or workspace | One state for each **deployment** |
 | Pass data with `terraform_remote_state` | Components pass data directly: `component.vpc.vpc_id` |
@@ -216,10 +257,10 @@ It says **no configurations** yet. That is expected: it has not read your code y
 
 You never run `terraform apply` in this folder. HCP Terraform reads it on every push.
 `modules/` says **what** to build. `stack_config/` says **which** modules, **where**
-(dev, prod) and **how to log in** to AWS. Modules cannot hold that, because they have
+(dev, qa, prod) and **how to log in** to AWS. Modules cannot hold that, because they have
 no provider blocks.
 
-1. **`components.tfcomponent.hcl`**: three components. `rds` and `sg` use outputs from `vpc`:
+1. **`main.tfcomponent.hcl`**: three components. `rds` and `sg` use outputs from `vpc`:
    ```hcl
    component "rds" {
      source = "../modules/rds"
@@ -228,7 +269,7 @@ no provider blocks.
      }
    }
    ```
-2. **`providers.tfcomponent.hcl`**: the AWS provider. It logs in with the OIDC token
+2. **`provider.tfcomponent.hcl`**: the AWS provider. It logs in with the OIDC token
    (`assume_role_with_web_identity`) and the role from Lesson 1.
 3. **`variables.tfcomponent.hcl`**: inputs every deployment must give. `identity_token`
    is `ephemeral`, which means it is never saved in state.
@@ -238,7 +279,8 @@ no provider blocks.
    | Deployment | Region | VPC CIDR |
    |---|---|---|
    | `dev` | us-east-1 | 10.10.0.0/16 |
-   | `prod` | us-east-2 | 10.20.0.0/16 |
+   | `qa` | us-east-2 | 10.20.0.0/16 |
+   | `prod` | us-west-2 | 10.30.0.0/16 |
 
 5. **`modules/`**: normal Terraform code. These modules have **no `provider` blocks**.
    Stacks pass the provider in.
@@ -260,10 +302,11 @@ no provider blocks.
    ```
 3. In HCP Terraform, open the stack. Wait about a minute for the configuration to
    show **completed**. If nothing happens, click **Fetch configuration from VCS**.
-4. Open the `dev` deployment, read the plan, and click **Approve**. Do the same for `prod`.
+4. Open the `dev` deployment, read the plan, and click **Approve**. Do the same for `qa`,
+   then `prod`. This is how real teams work: check each environment before the next one.
 
-**Check:** in the AWS console, open **VPC** in **us-east-1**, then in **us-east-2**.
-You see `stack-dev` in one region and `stack-prod` in the other.
+**Check:** in the AWS console, open **VPC** in each region. You see `wordpress-dev` in
+**us-east-1**, `wordpress-qa` in **us-east-2** and `wordpress-prod` in **us-west-2**.
 
 ---
 
@@ -273,11 +316,11 @@ You see `stack-dev` in one region and `stack-prod` in the other.
 
 ### Lab 4: pick one or more
 
-1. **Add a tag.** In `stack_config/providers.tfcomponent.hcl`, add `Owner = "your-name"`
+1. **Add a tag.** In `stack_config/provider.tfcomponent.hcl`, add `Owner = "your-name"`
    under `default_tags`. Push it. Both deployments plan a change. Approve them.
-2. **Add a `staging` deployment.** Copy the `dev` block in `deployments.tfdeploy.hcl`,
-   rename it to `staging`, and use region `us-west-2` and CIDR `10.30.0.0/16`. Push it.
-3. **Add an output.** Add `public_subnets` to `outputs.tfcomponent.hcl`. Hint: the `vpc`
+2. **Add a `staging` deployment.** Copy the `qa` block in `deployments.tfdeploy.hcl`,
+   rename it to `staging`, and use region `us-west-1` and CIDR `10.40.0.0/16`. Push it.
+3. **Add an output.** Add `public_subnets` to `output.tfcomponent.hcl`. Hint: the `vpc`
    module already outputs it.
 
 > Ask: in Lab 4.2, why did you not need to touch the IAM role or the modules?
@@ -286,19 +329,55 @@ You see `stack-dev` in one region and `stack-prod` in the other.
 
 ## Lesson 5: Clean up (always do this)
 
-Delete things in **reverse order: 3, then 2, then 1**.
+**Goal:** delete everything you built, so nothing is left in AWS or HCP Terraform.
 
-1. **3: delete the AWS resources.** In HCP Terraform, open the stack and click
-   **New configuration**. Choose **Tear down Stack**, type `teardown`, then click
-   **Start**. Approve the destroy plans.
-2. **2 and 1: delete the stack, then the AWS login setup.** Wait until step 1 finishes.
-   ```bash
-   cd 2_stack && terraform destroy && cd ..
-   cd 1_aws_iam && terraform destroy && cd ..
-   ```
+You delete things in the **opposite order** you created them:
 
-> Why this order? If you delete the IAM role first, HCP Terraform can no longer log in
-> to AWS to delete your VPCs.
+| Step | What you delete | Where | Created in |
+|---|---|---|---|
+| 1 | The AWS resources of `dev`, `qa` and `prod` | HCP Terraform website | Lesson 3 |
+| 2 | The `wordpress` stack and `wordpress` project | Your laptop, `2_stack/` | Lesson 2 |
+| 3 | The IAM role and OIDC provider | Your laptop, `1_aws_iam/` | Lesson 1 |
+
+> **Why this order?** HCP Terraform uses the IAM role to log in to AWS. If you delete the
+> role first, HCP Terraform cannot log in anymore, and your VPCs stay in AWS.
+
+### Step 1: Delete the AWS resources (HCP Terraform website)
+
+1. Open **Projects → wordpress → wordpress**.
+2. Click **New configuration**.
+3. In **Configuration type**, choose **Tear down Stack**.
+4. Type `teardown` and click **Start**.
+5. Open each deployment (`dev`, `qa`, `prod`) and **approve** its destroy plan.
+
+**Check:** every deployment shows **0 resources**. In the AWS console, the `wordpress-dev`,
+`wordpress-qa` and `wordpress-prod` VPCs are gone.
+
+> Do not go to Step 2 until all three deployments are empty.
+
+### Step 2: Delete the stack and project (your laptop)
+
+```bash
+cd 2_stack
+terraform destroy
+cd ..
+```
+
+Type `yes` when asked.
+
+**Check:** in HCP Terraform, the `wordpress` project is gone.
+
+### Step 3: Delete the IAM role and OIDC provider (your laptop)
+
+```bash
+cd 1_aws_iam
+terraform destroy
+cd ..
+```
+
+Type `yes` when asked.
+
+**Check:** in the AWS console, **IAM → Roles** no longer lists `hcp-terraform-wordpress`.
 
 ---
 
@@ -329,13 +408,16 @@ Source: [Compare Stacks and workspaces](https://developer.hashicorp.com/terrafor
 | `2_stack` apply fails on `tfe_github_app_installation` | `github_repo` owner is wrong, or the GitHub App is not installed on that account | Check `github_repo` in `2_stack/variables.tf` |
 | Stack shows **no configurations found** | Nothing pushed since the stack was created | Push a commit, or click **Fetch configuration from VCS** |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` | Org, project or stack name does not match the trust policy | Names in `1_aws_iam/variables.tf` must match HCP Terraform exactly |
-| Plan waits a long time | The Free plan runs 1 operation at a time | Wait. `dev` and `prod` take turns. |
+| Lesson 1: `EntityAlreadyExists` for the OIDC provider | Your AWS account already has an HCP Terraform OIDC provider (only one is allowed for each account) | Import it: `terraform import aws_iam_openid_connect_provider.hcp arn:aws:iam::<account-id>:oidc-provider/app.terraform.io`, then run `terraform apply` again |
+| Lesson 2: name already taken | Your HCP Terraform organization already has a `wordpress` project or a `wordpress` stack | Delete the old one, or change `project_name` in `2_stack/variables.tf` and `project` in `1_aws_iam/variables.tf` |
+| `terraform login` says the token is invalid | You copied part of the token, or it was deleted | Run `terraform login` again and paste a new token |
+| Plan waits a long time | The Free plan runs 1 operation at a time | Wait. `dev`, `qa` and `prod` take turns. |
 
 ---
 
 ## Limits on the HCP Terraform Free plan
 
-- 500 managed resources across all workspaces and stacks. This lab uses about 30 for each deployment.
+- 500 managed resources across all workspaces and stacks. This lab uses about 30 for each deployment (about 90 in total).
 - 1 run at a time
 - Auto-approve rules for deployments need a paid plan, so this class approves by hand.
 
@@ -345,7 +427,7 @@ Source: [Compare Stacks and workspaces](https://developer.hashicorp.com/terrafor
 
 1. Draw the big picture from memory and label each arrow.
 2. Answer in one sentence each:
-   - Why are there no AWS keys in HCP Terraform?
+   - How does HCP Terraform log in to AWS?
    - What is the difference between a component and a deployment?
    - Why do the modules have no `provider` block?
 3. **Stretch:** read about [linked stacks](https://developer.hashicorp.com/terraform/language/stacks/deploy/pass-data).

@@ -1,14 +1,17 @@
 variable "organization" {
-  type    = string
-  default = "Sadykov"
+  description = "Your HCP Terraform organization name"
+  type        = string
+  default     = "Sadykov"
 }
 
 variable "project" {
-  type    = string
-  default = "three-tier"
+  description = "HCP Terraform project that holds the stacks"
+  type        = string
+  default     = "wordpress"
 }
 
-variable "stack" {
-  type    = string
-  default = "three-tier-stack"
+variable "stacks" {
+  description = "Stacks in the project that may use the AWS role"
+  type        = list(string)
+  default     = ["infrastructure", "database", "wordpress"]
 }
