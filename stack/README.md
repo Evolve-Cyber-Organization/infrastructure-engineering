@@ -1,41 +1,82 @@
-# stack
+# Terraform Stack: three-tier
 
-The three-tier infrastructure (VPC, DB subnet group, app security group) as one
-HCP Terraform Stack (`three-tier-stack` in the `three-tier` project) with two deployments:
+This stack builds a small network in AWS:
 
-| Deployment | Region    | VPC CIDR     |
-|------------|-----------|--------------|
-| dev        | us-east-1 | 10.10.0.0/16 |
-| prod       | us-east-2 | 10.20.0.0/16 |
+1. **VPC**: a private network with 3 public and 3 private subnets
+2. **DB subnet group**: tells RDS which subnets a database may use
+3. **Security group**: a firewall for the app servers
 
-Components (`vpc` -> `rds`, `sg`) pass outputs to each other directly. AWS access uses OIDC, with no
-static keys.
+It builds this **twice**, once for `dev` (us-east-1) and once for `prod` (us-east-2),
+from the same code.
+
+## Words to know
+
+| Word | Meaning |
+|------|---------|
+| **Module** | A folder of Terraform code you can reuse (`modules/`) |
+| **Component** | One module used inside a stack (`components.tfcomponent.hcl`) |
+| **Deployment** | One copy of the stack, like `dev` or `prod` (`deployments.tfdeploy.hcl`) |
+| **OIDC** | How Terraform Cloud logs in to AWS without saving any passwords or keys |
 
 ## Files
 
-- `providers.tfcomponent.hcl`: the AWS provider, which assumes the role via OIDC
-- `variables.tfcomponent.hcl` / `outputs.tfcomponent.hcl`: stack inputs and outputs
-- `components.tfcomponent.hcl`: the three components
-- `deployments.tfdeploy.hcl`: dev/prod deployments and the OIDC token
-- `modules/`: component modules (no provider blocks, which Stacks requires)
-- `bootstrap/`: plain Terraform that creates the IAM OIDC provider and role (run once)
-- `.terraform.lock.hcl`: required by Stacks; commit it
+```
+stack/
+├── modules/                    the real code: vpc, rds, sg
+├── components.tfcomponent.hcl  which modules to use and how they connect
+├── providers.tfcomponent.hcl   how to connect to AWS
+├── variables.tfcomponent.hcl   inputs each deployment must give
+├── outputs.tfcomponent.hcl     values shown after a deployment
+├── deployments.tfdeploy.hcl    the dev and prod deployments
+└── bootstrap/                  one-time setup so Terraform Cloud can log in to AWS
+```
 
-## Setup
+## Before you start: change these to your own values
 
-1. Create the AWS trust (once, with your own AWS credentials):
-   ```bash
-   cd stack/bootstrap && terraform init && terraform apply
-   ```
-2. Create the stack in HCP Terraform: `cd workspaces && terraform apply`
-   (`tfe_stack.three_tier`).
-3. Push to `main`. HCP Terraform fetches the config and plans both deployments.
-   Approve each one in the UI.
+| File | Change |
+|------|--------|
+| `bootstrap/variables.tf` | `organization`: your Terraform Cloud org name |
+| `../workspaces/variables.tf` | `organization`, `github_repo`, `github_app_installation_id` |
+| `deployments.tfdeploy.hcl` | the account number in `role_arn`: your AWS account ID |
 
-## Working locally
+## Steps
+
+Run every command from the main repo folder (`terraform-cloud-demo2`).
+
+**1. Let Terraform Cloud log in to AWS** (one time, from your laptop):
 
 ```bash
-terraform stacks init      # after changing provider versions (add -upgrade)
-terraform stacks validate
-terraform stacks fmt
+cd stack/bootstrap
+terraform init
+terraform apply
+cd ../..
+```
+
+**2. Create the project and the stack in Terraform Cloud:**
+
+```bash
+terraform login
+cd workspaces
+terraform init
+terraform apply
+cd ..
+```
+
+**3. Push your code to GitHub.** Terraform Cloud reads the `stack/` folder and plans
+`dev` and `prod`.
+
+**4. Approve the plans.** In Terraform Cloud, open **Projects → three-tier →
+three-tier-stack**, then click each deployment and approve it.
+
+## Clean up
+
+**1. Delete the AWS resources.** In Terraform Cloud, open the stack and click
+**New configuration**. Choose **Tear down Stack**, type `teardown`, then click **Start**.
+Approve the destroy plans.
+
+**2. Delete the stack and the AWS login setup** (only after step 1 finishes):
+
+```bash
+cd workspaces && terraform destroy && cd ..
+cd stack/bootstrap && terraform destroy && cd ../..
 ```
