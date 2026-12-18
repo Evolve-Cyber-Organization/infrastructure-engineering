@@ -23,6 +23,9 @@ module "security_group" {
     }
   }
   tags = {
+    Terraform = "true"
     Environment = "dev"
+    ManagedBy = "DevOps"
+    TriggeredBy = "chain"
   }
 }
