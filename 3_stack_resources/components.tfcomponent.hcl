@@ -2,7 +2,7 @@
 # Outputs flow directly between components.
 
 component "vpc" {
-  source = "./modules/vpc"
+  source = "../modules/vpc"
 
   inputs = {
     name = "stack-${var.environment}"
@@ -15,7 +15,7 @@ component "vpc" {
 }
 
 component "rds" {
-  source = "./modules/rds"
+  source = "../modules/rds"
 
   inputs = {
     name       = "stack-${var.environment}"
@@ -28,7 +28,7 @@ component "rds" {
 }
 
 component "sg" {
-  source = "./modules/sg"
+  source = "../modules/sg"
 
   inputs = {
     name     = "stack-${var.environment}-app"

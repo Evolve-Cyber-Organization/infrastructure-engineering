@@ -21,9 +21,3 @@ variable "branch" {
   type        = string
   default     = "main"
 }
-
-variable "github_app_installation_id" {
-  description = "Terraform Cloud GitHub App installation ID for the repo owner's account (starts with ghain-)"
-  type        = string
-  default     = "ghain-kKqoNNpkfhaDj1My" # farrukh90
-}

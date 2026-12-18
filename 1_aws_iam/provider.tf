@@ -1,5 +1,5 @@
 # Run once, locally, with your own AWS credentials:
-#   cd stack/bootstrap && terraform init && terraform apply
+#   cd 1_aws_iam && terraform init && terraform apply
 terraform {
   required_providers {
     aws = {

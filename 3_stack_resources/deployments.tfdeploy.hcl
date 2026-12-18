@@ -3,7 +3,7 @@ identity_token "aws" {
 }
 
 locals {
-  # Created by ./bootstrap
+  # Created by ../1_aws_iam
   role_arn = "arn:aws:iam::713287746880:role/hcp-terraform-three-tier-stack"
 }
 

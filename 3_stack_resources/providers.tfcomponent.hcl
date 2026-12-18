@@ -6,7 +6,7 @@ required_providers {
 }
 
 # One AWS provider per deployment, authenticated with HCP Terraform's OIDC token
-# (no static AWS keys). The role is created by ./bootstrap.
+# (no static AWS keys). The role is created by ../1_aws_iam.
 provider "aws" "this" {
   config {
     region = var.region
