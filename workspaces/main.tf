@@ -1,7 +1,13 @@
+resource "tfe_project" "this" {
+  name        = var.project_name
+  description = "VPC, RDS and ASG workspaces for terraform-cloud-demo2"
+}
+
 resource "tfe_workspace" "this" {
   for_each = var.workspaces
 
   name              = each.key
+  project_id        = tfe_project.this.id
   working_directory = each.value.working_directory
   terraform_version = "latest"
   auto_apply        = true
@@ -11,9 +17,9 @@ resource "tfe_workspace" "this" {
   trigger_patterns = ["${each.value.working_directory}/**/*"]
 
   vcs_repo {
-    identifier     = var.github_repo
-    branch         = var.branch
-    oauth_token_id = var.oauth_token_id
+    identifier                 = var.github_repo
+    branch                     = var.branch
+    github_app_installation_id = var.github_app_installation_id
   }
 
   tag_names = ["terraform-cloud-demo", "managedby-devops"]

@@ -4,6 +4,12 @@ variable "organization" {
   default     = "Sadykov"
 }
 
+variable "project_name" {
+  description = "Terraform Cloud project the workspaces are grouped under"
+  type        = string
+  default     = "three-tier"
+}
+
 variable "github_repo" {
   description = "GitHub repo (owner/name) the workspaces pull code from"
   type        = string
@@ -16,9 +22,10 @@ variable "branch" {
   default     = "main"
 }
 
-variable "oauth_token_id" {
-  description = "TFC VCS OAuth token ID (Settings > Version Control > Providers, starts with ot-)"
+variable "github_app_installation_id" {
+  description = "Terraform Cloud GitHub App installation ID for the repo owner's account (starts with ghain-)"
   type        = string
+  default     = "ghain-kKqoNNpkfhaDj1My" # farrukh90
 }
 
 # Workspace name => working directory in the repo, plus upstream workspaces
