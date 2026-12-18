@@ -1,15 +1,14 @@
 # stack
 
-The same three tiers as the `vpc` / `rds` / `asg` workspaces, as one HCP Terraform
-Stack (`three-tier-stack` in the `three-tier` project) with two deployments:
+The three-tier infrastructure (VPC, DB subnet group, app security group) as one
+HCP Terraform Stack (`three-tier-stack` in the `three-tier` project) with two deployments:
 
 | Deployment | Region    | VPC CIDR     |
 |------------|-----------|--------------|
 | dev        | us-east-1 | 10.10.0.0/16 |
 | prod       | us-east-2 | 10.20.0.0/16 |
 
-Components (`vpc` -> `rds`, `sg`) pass outputs to each other directly, so there is
-no `terraform_remote_state` and no run triggers. AWS access uses OIDC, with no
+Components (`vpc` -> `rds`, `sg`) pass outputs to each other directly. AWS access uses OIDC, with no
 static keys.
 
 ## Files

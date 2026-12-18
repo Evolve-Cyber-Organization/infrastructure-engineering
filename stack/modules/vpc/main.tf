@@ -30,7 +30,7 @@ module "vpc" {
   cidr = var.cidr
   azs  = local.azs
 
-  # 10.x.1-3.0/24 private, 10.x.101-103.0/24 public, like the vpc workspace
+  # 10.x.1-3.0/24 private, 10.x.101-103.0/24 public
   private_subnets = [for i in range(3) : cidrsubnet(var.cidr, 8, i + 1)]
   public_subnets  = [for i in range(3) : cidrsubnet(var.cidr, 8, i + 101)]
 

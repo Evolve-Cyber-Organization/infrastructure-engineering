@@ -1,5 +1,5 @@
-# Same three tiers as the vpc/rds/asg workspaces, but outputs flow directly
-# between components instead of through terraform_remote_state + run triggers.
+# Three tiers: vpc -> rds (DB subnet group) and sg (app security group).
+# Outputs flow directly between components.
 
 component "vpc" {
   source = "./modules/vpc"
