@@ -1,0 +1,19 @@
+# A fake plan that breaks every rule
+resource_changes = {
+	"module.asg.module.asg.aws_launch_template.this[0]": {
+		"mode": "managed",
+		"type": "aws_launch_template",
+		"change": {
+			"actions": ["update"],
+			"after": {"instance_type": "m5.4xlarge"},
+		},
+	},
+	"module.rds.aws_db_instance.this": {
+		"mode": "managed",
+		"type": "aws_db_instance",
+		"change": {
+			"actions": ["create"],
+			"after": {"publicly_accessible": true, "storage_encrypted": false},
+		},
+	},
+}

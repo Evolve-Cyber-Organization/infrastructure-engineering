@@ -1,0 +1,14 @@
+# Database disks must be encrypted.
+import "tfplan/v2" as tfplan
+
+databases = filter tfplan.resource_changes as _, rc {
+	rc.mode is "managed" and
+	rc.type is "aws_db_instance" and
+	(rc.change.actions contains "create" or rc.change.actions contains "update")
+}
+
+main = rule {
+	all databases as _, db {
+		db.change.after.storage_encrypted is true
+	}
+}

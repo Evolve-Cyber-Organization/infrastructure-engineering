@@ -1,0 +1,17 @@
+# Web servers may only use small, cheap instance types.
+import "tfplan/v2" as tfplan
+
+allowed_types = ["t3.micro", "t3.small"]
+
+# Launch templates that are being created or changed
+launch_templates = filter tfplan.resource_changes as _, rc {
+	rc.mode is "managed" and
+	rc.type is "aws_launch_template" and
+	(rc.change.actions contains "create" or rc.change.actions contains "update")
+}
+
+main = rule {
+	all launch_templates as _, lt {
+		lt.change.after.instance_type in allowed_types
+	}
+}
