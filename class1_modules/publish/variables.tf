@@ -21,8 +21,17 @@ variable "modules" {
     version          = optional(string, "1.0.0")
   }))
   default = {
-    vpc = { source_directory = "class1_modules/modules/vpc", version = "1.0.0" }
-    rds = { source_directory = "class1_modules/modules/rds", version = "1.0.0" }
-    asg = { source_directory = "class1_modules/modules/asg", version = "1.0.0" }
+    vpc = { 
+      source_directory = "class1_modules/modules/vpc"
+      version = "1.0.0" 
+    }
+    rds = { 
+      source_directory = "class1_modules/modules/rds"
+      version = "1.0.0" 
+    }
+    asg = { 
+      source_directory = "class1_modules/modules/asg" 
+      version = "1.0.0"
+    }
   }
 }
