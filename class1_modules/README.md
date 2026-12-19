@@ -148,9 +148,10 @@ version is `1.0.0`.
 |---|---|
 | `terraform.tf` | Needs the `tfe` provider (it manages HCP Terraform) |
 | `provider.tf` | Logs in with your `terraform login` token |
-| `variables.tf` | Your organization, your repo, and the map `module name → folder` |
+| `variables.tf` | Your organization, your repo, and the `modules` map (`name → { source_directory, version }`) |
 | `data.tf` | Finds your GitHub App connection |
-| `main.tf` | One `tfe_registry_module` per module, with `source_directory` and `initial_version = "1.0.0"` |
+| `main.tf` | One `tfe_registry_module` per module (sets its *first* version), plus a `terraform_data.publish_version` that publishes later versions |
+| `publish_version.sh` | Publishes one version through the HCP Terraform API (the `tfe` provider can only set the *first* version) |
 | `outputs.tf` | The `source` address of each module |
 
 ### Steps
@@ -172,16 +173,46 @@ HCP Terraform built them from your `variables.tf` and `outputs.tf`.
 
 ---
 
-## Lab 3: Publish a new version
+## Lab 3: Publish new versions
 
-1. Make a small change. For example, in `modules/rds/variables.tf`, change the
-   `description` of `instance_class`. Commit and push.
-2. In HCP Terraform, open **Registry → Modules → rds**.
-3. Click **Publish New Version**. Pick your latest commit and type version `1.0.1`.
+The `tfe` provider can only set a module's **first** version. To publish more,
+bump that module's `version` in `publish/variables.tf` and apply:
+`terraform_data.publish_version` then calls `publish_version.sh` (the HCP API)
+to publish it. The `modules` map is keyed per module, so **bumping one module's
+version publishes only that module** — the others are left exactly as they are.
 
-**Check:** the module page shows versions `1.0.0` and `1.0.1`.
+> Branch-based publishing reads the **main** branch, so always **push** your
+> change to GitHub *before* `terraform apply`.
 
-> Ask: classes 4 and 6 use `version = "~> 1.0"`. Will they pick up `1.0.1`? Will they pick up `2.0.0`?
+### Grow `vpc` from 1.0.0 to 1.3.0 — one small README edit per version
+
+`modules/vpc/README.md` starts as a short stub. Add one section per version:
+
+| Version | Small change to `modules/vpc/README.md` | In `publish/variables.tf` |
+|---|---|---|
+| 1.1.0 | add a `## Usage` example | `vpc = { ..., version = "1.1.0" }` |
+| 1.2.0 | add an `## Inputs` table (name, cidr, enable_nat) | `version = "1.2.0"` |
+| 1.3.0 | add an `## Outputs` table (vpc_id, private_subnets, ...) | `version = "1.3.0"` |
+
+For each row:
+
+```bash
+# 1. edit modules/vpc/README.md — add this version's section
+# 2. push it to main (the registry reads GitHub, not your laptop):
+git add modules/vpc/README.md
+git commit -m "vpc: README for 1.1.0"
+git push
+# 3. bump ONLY vpc's version in publish/variables.tf, then:
+cd class1_modules/publish
+terraform apply   # plan replaces terraform_data.publish_version["vpc"] only
+cd ../..
+```
+
+**Check:** open **Registry → Modules → vpc**. A new version appears each time,
+and its page shows the README section you just added. `rds` and `asg` stay at
+`1.0.0` until you bump *their* version.
+
+> Ask: classes 4 and 6 use `version = "~> 1.0"`. Will they pick up `1.1.0`? Will they pick up `2.0.0`?
 
 ### Version rules (semantic versioning)
 
