@@ -21,3 +21,8 @@ output "private_subnet_cidrs" {
 output "public_subnet_cidrs" {
   value = local.public_subnets
 }
+
+output "nat_public_ips" {
+  description = "Public IP of the NAT gateway. Empty when enable_nat is false."
+  value       = module.vpc.nat_public_ips
+}

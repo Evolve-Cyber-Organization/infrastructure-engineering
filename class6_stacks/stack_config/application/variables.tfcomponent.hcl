@@ -25,7 +25,12 @@ variable "vpc_id" {
 }
 
 variable "public_subnets" {
-  description = "Public subnets from the infrastructure stack. The web server lives here."
+  description = "Public subnets from the infrastructure stack. The web server lives here by default."
+  type        = list(string)
+}
+
+variable "private_subnets" {
+  description = "Private subnets from the infrastructure stack. Used when private_servers is true."
   type        = list(string)
 }
 
@@ -50,4 +55,18 @@ variable "ssh_allowed_cidr" {
   description = "Who may connect on port 22"
   type        = string
   default     = null
+}
+
+# The enterprise way (see the README): servers in private subnets, login only through SSM.
+# private_servers = true needs enable_nat = true in the infrastructure stack first.
+variable "private_servers" {
+  description = "Put the web server in private subnets, with no public IP"
+  type        = bool
+  default     = false
+}
+
+variable "enable_ssm" {
+  description = "Allow login with SSM Session Manager. Closes port 22."
+  type        = bool
+  default     = false
 }

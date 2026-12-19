@@ -1,7 +1,7 @@
 # Class 3: Log In to AWS Without Keys (OIDC), Variable Sets and SSH Keys
 
 **Goal:** HCP Terraform can log in to AWS without any saved keys. Two **variable sets**
-share the login and an **SSH key** with every workspace you build in classes 4 and 5.
+share the login and an **SSH key** with every workspace you build in classes 4, 5 and 7.
 
 | | |
 |---|---|

@@ -1,0 +1,6 @@
+# Class 7: who must review a pull request that changes these files.
+# GitHub asks these people for a review automatically.
+# Replace farrukh90 with your GitHub username (or a classmate's).
+
+*                               @farrukh90
+/class7_pull_request_workflow/  @farrukh90

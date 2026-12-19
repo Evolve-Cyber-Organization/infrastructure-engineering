@@ -32,10 +32,13 @@ deployment "dev" {
     region                 = "us-east-1"
     vpc_id                 = upstream_input.infrastructure.vpc["dev"].vpc_id
     public_subnets         = upstream_input.infrastructure.vpc["dev"].public_subnets
+    private_subnets        = upstream_input.infrastructure.vpc["dev"].private_subnets
     db_endpoint            = upstream_input.database.db["dev"].endpoint
     db_password_secret_arn = upstream_input.database.db["dev"].password_secret_arn
     ssh_public_key         = store.varset.ssh.ssh_public_key
     ssh_allowed_cidr       = store.varset.ssh.ssh_allowed_cidr
+    private_servers        = false # true needs enable_nat = true in the infrastructure stack
+    enable_ssm             = false
     role_arn               = local.role_arn
     identity_token         = identity_token.aws.jwt
   }
@@ -47,10 +50,13 @@ deployment "qa" {
     region                 = "us-east-2"
     vpc_id                 = upstream_input.infrastructure.vpc["qa"].vpc_id
     public_subnets         = upstream_input.infrastructure.vpc["qa"].public_subnets
+    private_subnets        = upstream_input.infrastructure.vpc["qa"].private_subnets
     db_endpoint            = upstream_input.database.db["qa"].endpoint
     db_password_secret_arn = upstream_input.database.db["qa"].password_secret_arn
     ssh_public_key         = store.varset.ssh.ssh_public_key
     ssh_allowed_cidr       = store.varset.ssh.ssh_allowed_cidr
+    private_servers        = false # true needs enable_nat = true in the infrastructure stack
+    enable_ssm             = false
     role_arn               = local.role_arn
     identity_token         = identity_token.aws.jwt
   }
@@ -62,10 +68,13 @@ deployment "prod" {
     region                 = "us-west-2"
     vpc_id                 = upstream_input.infrastructure.vpc["prod"].vpc_id
     public_subnets         = upstream_input.infrastructure.vpc["prod"].public_subnets
+    private_subnets        = upstream_input.infrastructure.vpc["prod"].private_subnets
     db_endpoint            = upstream_input.database.db["prod"].endpoint
     db_password_secret_arn = upstream_input.database.db["prod"].password_secret_arn
     ssh_public_key         = store.varset.ssh.ssh_public_key
     ssh_allowed_cidr       = store.varset.ssh.ssh_allowed_cidr
+    private_servers        = false # true needs enable_nat = true in the infrastructure stack
+    enable_ssm             = false
     role_arn               = local.role_arn
     identity_token         = identity_token.aws.jwt
   }

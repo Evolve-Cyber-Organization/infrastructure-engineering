@@ -27,3 +27,17 @@ variable "ssh_allowed_cidr" {
   type        = string
   default     = null
 }
+
+# The enterprise way (Lab 5): servers in private subnets, login only through SSM.
+# private_servers = true needs enable_nat = true on the infrastructure side first.
+variable "private_servers" {
+  description = "Put the web server in private subnets, with no public IP"
+  type        = bool
+  default     = false
+}
+
+variable "enable_ssm" {
+  description = "Allow login with SSM Session Manager. Closes port 22."
+  type        = bool
+  default     = false
+}

@@ -63,4 +63,18 @@ data "aws_iam_policy_document" "extra" {
     actions   = ["kms:DescribeKey", "kms:CreateGrant", "kms:Decrypt", "kms:GenerateDataKey"]
     resources = ["*"]
   }
+
+  # Class 7 saves one SSM parameter per environment, only under /pr-demo/
+  statement {
+    actions = [
+      "ssm:PutParameter", "ssm:GetParameter", "ssm:GetParameters", "ssm:DeleteParameter",
+      "ssm:AddTagsToResource", "ssm:RemoveTagsFromResource", "ssm:ListTagsForResource",
+    ]
+    resources = ["arn:aws:ssm:*:${data.aws_caller_identity.current.account_id}:parameter/pr-demo/*"]
+  }
+
+  statement {
+    actions   = ["ssm:DescribeParameters"]
+    resources = ["*"]
+  }
 }

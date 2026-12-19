@@ -24,7 +24,9 @@ component "asg" {
 
   inputs = {
     name                   = "wordpress-${var.environment}"
-    subnet_ids             = var.public_subnets
+    subnet_ids             = var.private_servers ? var.private_subnets : var.public_subnets
+    public_ip              = !var.private_servers
+    enable_ssm             = var.enable_ssm
     security_group_id      = component.web_sg.security_group_id
     db_endpoint            = var.db_endpoint
     db_password_secret_arn = var.db_password_secret_arn

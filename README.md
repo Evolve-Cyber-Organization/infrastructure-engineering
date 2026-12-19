@@ -1,8 +1,9 @@
 # HCP Terraform Course: Modules, Workspaces and Stacks
 
-A hands-on course in six classes. Each class builds on the one before. By the end you
+A hands-on course in seven classes. Each class builds on the one before. By the end you
 run **WordPress on AWS** in several environments, built from **your own modules** in
-**your own private registry**, first with **workspaces** and then with **stacks**.
+**your own private registry**, first with **workspaces** and then with **stacks**. The last
+class teaches the **pull request workflow** that companies use to change all of it safely.
 
 | Class | Folder | You learn | AWS cost |
 |---|---|---|---|
@@ -12,6 +13,7 @@ run **WordPress on AWS** in several environments, built from **your own modules*
 | 4 | [`class4_workspaces`](class4_workspaces/README.md) | Workspaces, VCS runs, workspace variables, remote state, run triggers | ~$0.03/hour |
 | 5 | [`class5_policy_as_code`](class5_policy_as_code/README.md) | Sentinel policies that check every plan | $0 extra |
 | 6 | [`class6_stacks`](class6_stacks/README.md) | Stacks, deployments, linked stacks | ~$0.10/hour |
+| 7 | [`class7_pull_request_workflow`](class7_pull_request_workflow/README.md) | Pull requests, speculative plans, GitHub Actions checks, branch protection, CODEOWNERS | $0 |
 
 ---
 
@@ -30,6 +32,9 @@ run **WordPress on AWS** in several environments, built from **your own modules*
 
  Class 6  stacks: infrastructure → database → application        (3 environments: dev, qa, prod)
                   uses the registry modules and the OIDC provider from class 3
+
+ Class 7  pull request ──▶ checks (fmt, validate, class 2 tests) + plans ──▶ review ──▶ merge
+                           merge ──▶ pr-demo-dev applies by itself, pr-demo-prod waits for approval
 ```
 
 ---
@@ -123,6 +128,8 @@ git push
 | **Policy** | A rule that every plan must follow, for example "databases must be private" |
 | **Stack** | A group of modules that HCP Terraform deploys together, to many environments |
 | **Deployment** | One copy of a stack, like `dev`, `qa` or `prod` |
+| **Pull request (PR)** | A request to merge a branch into `main`, where others review the change first |
+| **Speculative plan** | A plan-only run that HCP Terraform starts for a pull request. It can never apply. |
 
 ---
 
@@ -150,13 +157,14 @@ back to the main repo folder.
 
 ## Clean up at the end of the course
 
-Each class has its own clean-up section. If you did all six classes, clean up in
+Each class has its own clean-up section. If you did all seven classes, clean up in
 **reverse order**:
 
-1. **Class 6:** tear down the 3 stacks, then `2_stack` and `1_aws_iam`
-2. **Class 5:** `setup`
-3. **Class 4:** destroy the 3 workspaces' resources, then `setup`
-4. **Class 3:** `2_variable_set`, then `1_aws_oidc` (this deletes the OIDC provider, so do it last)
-5. **Class 1:** `publish` (removes the modules from your registry)
+1. **Class 7:** destroy the 2 `pr-demo` workspaces' resources, then `setup`. Optionally disable the `protect-main` ruleset.
+2. **Class 6:** tear down the 3 stacks, then `2_stack` and `1_aws_iam`
+3. **Class 5:** `setup`
+4. **Class 4:** destroy the 3 workspaces' resources, then `setup`
+5. **Class 3:** `2_variable_set`, then `1_aws_oidc` (this deletes the OIDC provider, so do it last)
+6. **Class 1:** `publish` (removes the modules from your registry)
 
 Class 2 creates nothing, so there is nothing to clean up.

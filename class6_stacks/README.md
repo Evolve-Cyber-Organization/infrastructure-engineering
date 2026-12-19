@@ -325,7 +325,15 @@ store "varset" "ssh" {
 3. **Break it on purpose.** Rename `stack_config/application/provider.tfcomponent.hcl` to
    `provider.hcl` and run `terraform stacks validate`. Read the error, then fix it.
 
+4. **Go private, the enterprise way.** In `stack_config/infrastructure/deployments.tfdeploy.hcl`,
+   set `enable_nat = true` for `prod` and push. When it is applied, in
+   `stack_config/application/deployments.tfdeploy.hcl` set `private_servers = true` and
+   `enable_ssm = true` for `prod` and push. Only prod changes: its server moves to a private
+   subnet with no public IP and no port 22. Log in the way class 4, Lab 5 shows (region
+   `us-west-2`). This adds about $0.045 per hour for the NAT gateway.
+
 > Ask: in Lab 6.2, why did the infrastructure and database stacks not change?
+> Ask: in Lab 6.4, why should dev stay cheap and public while prod is private?
 
 ---
 
@@ -416,7 +424,8 @@ Source: [Compare Stacks and workspaces](https://developer.hashicorp.com/terrafor
 | Public IPv4 addresses | 3 | $0.015 per hour |
 | Secrets Manager secrets | 3 | $1.20 per month |
 
-About **$0.10 per hour** in total. The VPC has no NAT gateway, so it costs nothing.
+About **$0.10 per hour** in total. The VPC has no NAT gateway by default, so it costs
+nothing. Each deployment with `enable_nat = true` (Lab 6.4) adds about $0.045 per hour.
 
 **HCP Terraform Free plan:** 500 managed resources, 1 run at a time. Auto-approve rules
 for deployments need a paid plan, so this class approves by hand.

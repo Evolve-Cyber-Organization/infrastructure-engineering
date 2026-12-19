@@ -19,6 +19,7 @@ modules from class 1 and the AWS login from class 3.
 4. How workspaces share data with **`terraform_remote_state`**
 5. How **run triggers** chain workspaces together
 6. How to use modules from your **private registry**
+7. How companies log in to **private servers** with **SSM Session Manager**, without SSH
 
 ---
 
@@ -162,6 +163,67 @@ variables, and below them the two **variable sets**.
 
 ---
 
+## Lab 5: Go private, the enterprise way (SSM Session Manager)
+
+So far the web server has a **public IP** and **port 22** open to your address. Companies
+avoid both. Here the server moves to a **private subnet**, with no public IP and no open
+port, and you log in through **AWS Systems Manager (SSM) Session Manager**.
+
+```
+laptop ──aws ssm start-session──▶ AWS SSM ◀──outbound 443── SSM Agent on the private server
+                                                              (out through the NAT gateway)
+```
+
+The server always connects **out**, so nothing has to connect **in**. AWS logs every session.
+
+| Workspace | Variable | Value | Does |
+|---|---|---|---|
+| `infrastructure-dev` | `enable_nat` | `true` | One NAT gateway, so private servers can install WordPress |
+| `application-dev` | `private_servers` | `true` | Server in a private subnet, no public IP |
+| `application-dev` | `enable_ssm` | `true` | SSM policy on the server's role, port 22 closed |
+
+> This adds about **$0.045 per hour** for the NAT gateway.
+
+1. **Install the Session Manager plugin** for the AWS CLI, from the AWS docs page
+   "Install the Session Manager plugin for the AWS CLI". Check: `session-manager-plugin`
+   prints a welcome message.
+2. Open **infrastructure-dev → Variables → Add variable**. Choose **Terraform variable**,
+   key `enable_nat`, value `true`, and tick **HCL**. Click **Add variable**.
+3. **New run → Start**, then **Confirm & apply**. The plan adds a NAT gateway and an Elastic IP.
+4. In **application-dev**, add two Terraform variables the same way, both with **HCL** ticked:
+   `private_servers = true` and `enable_ssm = true`.
+5. **New run → Start.** Read the plan: the server is replaced, it gets no public IP, and the
+   port 22 rule is destroyed. **Confirm & apply.**
+6. Wait about 5 minutes. Then find the new instance ID and log in:
+   ```bash
+   aws ec2 describe-instances --region us-east-1 \
+     --filters "Name=tag:Name,Values=wordpress-ws-dev" "Name=instance-state-name,Values=running" \
+     --query "Reservations[].Instances[].InstanceId" --output text
+
+   aws ssm start-session --region us-east-1 --target <instance-id>
+   ```
+   You are on the server as `ssm-user`. Try `sudo grep DB_HOST /var/www/html/wp-config.php`,
+   then type `exit`.
+7. The server has no public IP, so how do you see WordPress? Forward a port through SSM:
+   ```bash
+   aws ssm start-session --region us-east-1 --target <instance-id> \
+     --document-name AWS-StartPortForwardingSession \
+     --parameters '{"portNumber":["80"],"localPortNumber":["8080"]}'
+   ```
+   Open `http://localhost:8080`. Press `Ctrl+C` to stop.
+
+**Check:** in the EC2 console the instance has **no Public IPv4 address**, and
+`ssh -i ~/.ssh/wordpress-class.pem ec2-user@...` has nothing to connect to. In
+**Systems Manager → Session Manager → Session history** you see your sessions.
+
+> Ask: a real company puts a **load balancer** in the public subnets so customers can reach
+> WordPress, and keeps the servers private. Why is that safer than a public server?
+
+To go back to the cheap setup, set the three variables to `false` (application first, then
+infrastructure) and run both workspaces again.
+
+---
+
 ## Clean up
 
 Destroy in **reverse order**: application, then database, then infrastructure.
@@ -191,6 +253,8 @@ cd ../..
 | `No value for required variable` | A workspace variable is missing | Check the workspace's **Variables** tab |
 | `no valid credential sources` | The `aws-oidc` variable set is not on the project | Check class 3 |
 | WordPress page does not load | The boot script is still running | Wait 3 minutes. Use `http://`, not `https://`. |
+| `TargetNotConnected` from `aws ssm start-session` | The server is still booting, or it cannot reach SSM: `enable_nat` is not on, or `enable_ssm` is not on | Wait 5 minutes. Check both variables, and that infrastructure ran first. |
+| `SessionManagerPlugin is not found` | The plugin is not installed | Lab 5, step 1 |
 | SSH: `Connection timed out` | Your IP changed since class 3 | Run `terraform apply` in `class3_oidc_variable_sets/2_variable_set` again, then re-run `application-dev` |
 
 ## Homework

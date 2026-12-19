@@ -80,9 +80,10 @@ mock_provider "aws" {
 ```
 class2_module_testing/
 └── tests/
-    ├── vpc.tftest.hcl   3 tests: subnet count and CIDRs
+    ├── vpc.tftest.hcl   5 tests: subnet count and CIDRs, NAT off by default, one NAT when on
     ├── rds.tftest.hcl   4 tests: private, encrypted, managed password, outputs
-    └── asg.tftest.hcl   4 tests: secret access, boot script, SSH off by default, SSH only from one address
+    └── asg.tftest.hcl   6 tests: secret access, boot script, SSH off by default, SSH only from one address,
+                         SSM closes port 22 and adds its policy, SSM off by default
 ```
 
 ---
@@ -96,7 +97,7 @@ terraform test
 cd ..
 ```
 
-**Check:** the last line says `Success! 11 passed, 0 failed.`
+**Check:** the last line says `Success! 15 passed, 0 failed.`
 
 To run one file only:
 

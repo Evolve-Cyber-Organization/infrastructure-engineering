@@ -12,6 +12,7 @@ deployment "dev" {
     environment    = "dev"
     region         = "us-east-1"
     vpc_cidr       = "10.10.0.0/16"
+    enable_nat     = false # true: servers can live in private subnets (~$0.045/hour)
     role_arn       = local.role_arn
     identity_token = identity_token.aws.jwt
   }
@@ -22,6 +23,7 @@ deployment "qa" {
     environment    = "qa"
     region         = "us-east-2"
     vpc_cidr       = "10.20.0.0/16"
+    enable_nat     = false # true: servers can live in private subnets (~$0.045/hour)
     role_arn       = local.role_arn
     identity_token = identity_token.aws.jwt
   }
@@ -32,6 +34,7 @@ deployment "prod" {
     environment    = "prod"
     region         = "us-west-2"
     vpc_cidr       = "10.30.0.0/16"
+    enable_nat     = false # true: servers can live in private subnets (~$0.045/hour)
     role_arn       = local.role_arn
     identity_token = identity_token.aws.jwt
   }

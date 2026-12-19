@@ -7,6 +7,8 @@ component "vpc" {
   inputs = {
     name = "wordpress-${var.environment}"
     cidr = var.vpc_cidr
+
+    enable_nat = var.enable_nat
   }
 
   providers = {

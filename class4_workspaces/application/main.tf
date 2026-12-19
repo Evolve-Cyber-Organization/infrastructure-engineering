@@ -17,7 +17,9 @@ module "asg" {
   version = "~> 1.0"
 
   name                   = local.name
-  subnet_ids             = data.terraform_remote_state.infrastructure.outputs.public_subnets
+  subnet_ids             = var.private_servers ? data.terraform_remote_state.infrastructure.outputs.private_subnets : data.terraform_remote_state.infrastructure.outputs.public_subnets
+  public_ip              = !var.private_servers
+  enable_ssm             = var.enable_ssm
   security_group_id      = module.web_sg.security_group_id
   instance_type          = var.instance_type
   db_endpoint            = data.terraform_remote_state.database.outputs.db_endpoint

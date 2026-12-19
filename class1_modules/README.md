@@ -78,11 +78,15 @@ class1_modules/
 | `data.tf` | Looks up the availability zones in the region |
 | `locals.tf` | Picks 3 zones and works out the subnet CIDRs from the VPC CIDR |
 | `main.tf` | Calls the public registry module `terraform-aws-modules/vpc/aws` |
-| `variables.tf` | `name`, `cidr` |
-| `outputs.tf` | `vpc_id`, `vpc_cidr`, `private_subnets`, `public_subnets`, and the subnet CIDRs |
+| `variables.tf` | `name`, `cidr`, `enable_nat` (default `false`) |
+| `outputs.tf` | `vpc_id`, `vpc_cidr`, `private_subnets`, `public_subnets`, the subnet CIDRs, `nat_public_ips` |
 
 With `cidr = "10.10.0.0/16"`, the private subnets are `10.10.1-3.0/24` and the public
 subnets are `10.10.101-103.0/24`.
+
+`enable_nat = true` adds **one NAT gateway** (about $0.045 per hour). Servers in private
+subnets can then reach the internet to install software, but nobody on the internet can
+reach them. It is off by default because it costs money.
 
 ### `modules/rds`
 
@@ -104,8 +108,12 @@ create it and keep it in AWS Secrets Manager.
 | `locals.tf` | Fills the database address into the boot script. Turns SSH on if a key is given. |
 | `user_data.sh` | Boot script: installs Apache, PHP and WordPress, then connects WordPress to the database |
 | `main.tf` | An IAM policy (read only its own password), an optional SSH key pair and port 22 rule, and the public registry module `terraform-aws-modules/autoscaling/aws` |
-| `variables.tf` | `name`, `subnet_ids`, `security_group_id`, `instance_type`, `db_endpoint`, `db_password_secret_arn`, `ssh_public_key`, `ssh_allowed_cidr` |
+| `variables.tf` | `name`, `subnet_ids`, `security_group_id`, `instance_type`, `db_endpoint`, `db_password_secret_arn`, `ssh_public_key`, `ssh_allowed_cidr`, `public_ip` (default `true`), `enable_ssm` (default `false`) |
 | `outputs.tf` | `autoscaling_group_name` |
+
+`enable_ssm = true` adds the AWS policy `AmazonSSMManagedInstanceCore` to the server's role,
+so you can log in with **SSM Session Manager**, and it **closes port 22**. `public_ip = false`
+is for servers in private subnets. Class 4, Lab 5 uses both.
 
 ---
 
@@ -207,7 +215,7 @@ cd ../..
 
 ## Homework
 
-1. Add a new optional input to `modules/vpc`, such as `enable_nat_gateway` (default `false`).
-   Publish it as version `1.1.0`.
+1. Add a new optional input to `modules/vpc`, such as `enable_dns_hostnames` (default `true`).
+   Publish it as version `1.1.0`. (Look at how `enable_nat` is done.)
 2. Why do modules have no `provider` block?
 3. What is the difference between a patch, minor and major version?

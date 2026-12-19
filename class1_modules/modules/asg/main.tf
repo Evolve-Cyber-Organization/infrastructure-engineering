@@ -19,9 +19,9 @@ resource "aws_key_pair" "this" {
   public_key      = var.ssh_public_key
 }
 
-# Open port 22, but only for the allowed address
+# Open port 22, but only for the allowed address, and only when SSM is off
 resource "aws_vpc_security_group_ingress_rule" "ssh" {
-  count = local.ssh_enabled && var.ssh_allowed_cidr != null ? 1 : 0
+  count = local.open_port_22 ? 1 : 0
 
   security_group_id = var.security_group_id
   description       = "SSH from the allowed address"
@@ -48,15 +48,13 @@ module "asg" {
   security_groups = [var.security_group_id]
   user_data       = local.user_data
 
-  # Public IP so you can open WordPress in a browser (the VPC has no NAT gateway)
+  # Public IP: needed in public subnets. In private subnets the NAT gateway gives a way out.
   network_interfaces = [{
     device_index                = 0
-    associate_public_ip_address = true
+    associate_public_ip_address = var.public_ip
   }]
 
   create_iam_instance_profile = true
   iam_role_name               = var.name
-  iam_role_policies = {
-    read_db_password = aws_iam_policy.read_db_password.arn
-  }
+  iam_role_policies           = local.iam_role_policies
 }

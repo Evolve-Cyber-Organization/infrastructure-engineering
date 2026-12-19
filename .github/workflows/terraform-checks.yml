@@ -1,0 +1,50 @@
+# Class 7: checks that run on every pull request, before anyone reviews it.
+# HCP Terraform adds its own checks (the speculative plans) next to these.
+name: terraform-checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    name: fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.2
+      - name: Check formatting of every .tf file
+        run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.2
+      - name: Validate the class 7 app
+        working-directory: class7_pull_request_workflow/app
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+  module-tests:
+    name: module-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.2
+      - name: Run the class 2 module tests (mocked, no AWS needed)
+        working-directory: class2_module_testing
+        run: |
+          terraform init
+          terraform test

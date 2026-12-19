@@ -61,3 +61,33 @@ run "subnets_follow_the_cidr" {
     error_message = "Subnets must be carved out of the VPC CIDR."
   }
 }
+
+run "no_nat_gateway_by_default" {
+  command = apply
+
+  module {
+    source = "../class1_modules/modules/vpc"
+  }
+
+  assert {
+    condition     = length(output.nat_public_ips) == 0
+    error_message = "A NAT gateway costs money. It must be off unless enable_nat is true."
+  }
+}
+
+run "enable_nat_creates_one_nat_gateway" {
+  command = apply
+
+  module {
+    source = "../class1_modules/modules/vpc"
+  }
+
+  variables {
+    enable_nat = true
+  }
+
+  assert {
+    condition     = length(output.nat_public_ips) == 1
+    error_message = "enable_nat must create exactly one NAT gateway for the whole VPC."
+  }
+}
