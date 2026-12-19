@@ -210,7 +210,7 @@ cd ../..
 | Error or symptom | Cause | Fix |
 |---|---|---|
 | Module shows **no versions** | The code is not on GitHub yet | `git push`, then wait a minute |
-| `Repository doesn't exist or isn't accessible` | The GitHub App cannot see your repo | GitHub → **Settings → Applications → Terraform Cloud → Configure**, add your fork |
+| `Repository doesn't exist or isn't accessible` | The GitHub App cannot see your repo | GitHub → **Settings → Applications → Terraform Cloud → Configure**, add your copy of the repo |
 | `Module not installed` when you use the module | `source` has the wrong organization, or you are not logged in | Check the `Sadykov` part of `source`, run `terraform login` |
 
 ## Homework

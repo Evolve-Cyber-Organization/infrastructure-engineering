@@ -13,7 +13,7 @@ variable "project_name" {
 variable "github_repo" {
   description = "Your GitHub repo (owner/name) that the stacks read code from"
   type        = string
-  default     = "farrukh90/terraform-cloud-demo2"
+  default     = "Evolve-Cyber-Organization/infrastructure-engineering"
 }
 
 variable "branch" {

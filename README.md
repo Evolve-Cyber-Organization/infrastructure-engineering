@@ -58,17 +58,28 @@ class teaches the **pull request workflow** that companies use to change all of 
 | git | `git --version` |
 | VS Code (recommended) | |
 
-### 1. Fork and clone this repo
+### 1. Make your own copy of this repo
+
+The class repo is private, so you cannot fork it. Copy it to your own GitHub account instead.
+
+1. On GitHub, create a new **empty, public** repository named `infrastructure-engineering`
+   in your account. Do not add a README. (Public, because class 7's branch protection
+   needs it on GitHub's free plan.)
+2. Clone the class repo, then point it at your copy and push:
 
 ```bash
-git clone https://github.com/<your-github-name>/terraform-cloud-demo2.git
-cd terraform-cloud-demo2
+git clone https://github.com/Evolve-Cyber-Organization/infrastructure-engineering.git
+cd infrastructure-engineering
+git remote set-url origin https://github.com/<your-github-name>/infrastructure-engineering.git
+git push -u origin main
 ```
+
+Everything you do in the course happens in **your** copy.
 
 ### 2. Connect GitHub to HCP Terraform
 
 Open **Organization Settings → Version Control → Providers**, click **Add a VCS provider**,
-and choose **GitHub → GitHub App**. When GitHub asks, allow it to see your fork.
+and choose **GitHub → GitHub App**. When GitHub asks, allow it to see your copy of the repo.
 
 ### 3. Log in to HCP Terraform (`terraform login`)
 
@@ -100,7 +111,8 @@ replace. In VS Code: **Edit → Replace in Files** (`Cmd+Shift+H` / `Ctrl+Shift+
 | Replace | With |
 |---|---|
 | `Sadykov` | Your HCP Terraform organization name |
-| `farrukh90` | Your GitHub username |
+| `Evolve-Cyber-Organization` | Your GitHub username (the owner of your copy) |
+| `farrukh90` | Your GitHub username (in `.github/CODEOWNERS`) |
 | `713287746880` | Your 12-digit AWS account ID |
 
 Then commit and push:

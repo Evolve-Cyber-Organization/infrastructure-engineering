@@ -13,5 +13,5 @@ variable "project" {
 variable "github_repo" {
   description = "Your GitHub repo (owner/name)"
   type        = string
-  default     = "farrukh90/terraform-cloud-demo2"
+  default     = "Evolve-Cyber-Organization/infrastructure-engineering"
 }

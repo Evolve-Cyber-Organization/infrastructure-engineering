@@ -7,7 +7,7 @@ variable "organization" {
 variable "github_repo" {
   description = "Your GitHub repo (owner/name) that holds the modules"
   type        = string
-  default     = "farrukh90/terraform-cloud-demo2"
+  default     = "Evolve-Cyber-Organization/infrastructure-engineering"
 }
 
 # Module name => folder in the repo
