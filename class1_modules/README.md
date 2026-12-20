@@ -9,6 +9,12 @@ registry, ready for classes 4 and 6 to use.
 | **AWS cost** | $0. Nothing is created in AWS. |
 | **Before this class** | Finish "Before the first class" in the [main README](../README.md) |
 
+> ### Start here: fork this repo
+> You'll **publish from your own fork** (you need to push git tags, and this repo
+> is read-only). Click **Fork** at the top of the repo, then follow along — every
+> command below is run in **your fork**, inside your lab. The one-time account
+> setup (HCP org, GitHub connection, `setenv.sh`) is in **Lab 2 → One-time setup**.
+
 ---
 
 ## What you will learn
@@ -30,15 +36,19 @@ A module is a folder of Terraform code that you can reuse. You give it **inputs*
 
 ```hcl
 module "vpc" {
-  source = "app.terraform.io/Sadykov/vpc/aws"   # where the module lives
-  version = "~> 1.0"                             # which version
+  source  = "app.terraform.io/YOUR_ORG/vpc/aws"  # where the module lives
+  version = "~> 1.0"                              # which version
 
-  name = "wordpress-dev"                         # inputs
+  name = "wordpress-dev"                          # inputs
   cidr = "10.10.0.0/16"
 }
 
 # outputs: module.vpc.vpc_id, module.vpc.private_subnets, ...
 ```
+
+> `YOUR_ORG` is **your own** free HCP Terraform organization — you publish these
+> modules there in Lab 2. The shared class repo is read-only, so everyone gets
+> their own private registry and nobody collides.
 
 ### Rules for a good module
 
@@ -132,85 +142,111 @@ Do the same for `rds` and `asg`.
 
 ---
 
-## Lab 2: Publish the modules
+## Lab 2: Publish the modules to your own registry
 
 ### Concepts
 
-The private registry reads your modules from GitHub. All three modules live in **one**
-repo, so each module says which **folder** to read (`source_directory`).
+The registry publishes a module from a **VCS repo**: you **register** the module
+once with `terraform apply`, and then you **release a version by pushing a git
+tag** — the registry imports it automatically. Because you need to push tags, you
+work from **your own fork**, and you publish to **your own** free HCP Terraform
+org — so you never collide with a classmate.
 
-We use **branch-based publishing**: the registry reads the `main` branch. The first
-version is `1.0.0`.
+### One-time setup
 
-### Code walkthrough (`publish/`)
-
-| File | What it does |
-|---|---|
-| `terraform.tf` | Needs the `tfe` provider (it manages HCP Terraform) |
-| `provider.tf` | Logs in with your `terraform login` token |
-| `variables.tf` | Your organization, your repo, and the `modules` map (`name → { source_directory, version }`) |
-| `data.tf` | Finds your GitHub App connection |
-| `main.tf` | One `tfe_registry_module` per module (sets its *first* version), plus a `terraform_data.publish_version` that publishes later versions |
-| `publish_version.sh` | Publishes one version through the HCP Terraform API (the `tfe` provider can only set the *first* version) |
-| `outputs.tf` | The `source` address of each module |
-
-### Steps
-
-1. Make sure your code is pushed to GitHub (`git push`). The registry reads from GitHub,
-   not from your laptop.
-2. Publish:
+1. **Fork this repo** on GitHub. You publish from your fork because you need to
+   push tags (the class repo is read-only).
+2. **Create a free HCP Terraform org:** https://app.terraform.io
+3. **Connect GitHub to your org:** HCP → **Settings → Version Control → Providers
+   → Connect to GitHub (GitHub App)**, and allow it to see your fork. This
+   installs the "HCP Terraform" GitHub App on your account.
+4. **Set the state workspace to Local execution** (we run the `tfe` provider
+   locally; HCP just stores state): in HCP, workspace `class1-modules` →
+   **Settings → General → Execution Mode → Local**.
+5. **Log in from the lab terminal:**
    ```bash
-   cd class1_modules/publish
-   terraform init
-   terraform apply
-   cd ../..
+   terraform login
    ```
-3. Look at the output `module_sources`. You use these addresses in classes 4 and 6.
 
-**Check:** in HCP Terraform, open **Registry → Modules**. You see `vpc`, `rds` and `asg`,
-each at version **1.0.0**. Click one and read its **Inputs** and **Outputs** tabs.
-HCP Terraform built them from your `variables.tf` and `outputs.tf`.
+### Register the modules (one `terraform apply`)
+
+Edit the two values at the top of `setenv.sh` (your HCP org and your fork), then:
+
+```bash
+cd ~/class/infrastructure-engineering/class1_modules/publish
+source setenv.sh       # points Terraform at your org + state workspace + fork
+terraform init
+terraform apply        # registers vpc, rds, asg as tag-based modules
+```
+
+You don't edit any `.tf` file — everyone runs the identical commands; only
+`setenv.sh` differs per person.
+
+They appear in **Registry → Modules** with **no versions yet** — tags add those.
+`terraform output release_v1_0_0` prints the exact tag command for each module.
+
+### Release v1.0.0 (push a tag per module)
+
+```bash
+cd ~/class/infrastructure-engineering     # the repo root of your fork
+git tag vpc-v1.0.0 && git push origin vpc-v1.0.0
+git tag rds-v1.0.0 && git push origin rds-v1.0.0
+git tag asg-v1.0.0 && git push origin asg-v1.0.0
+```
+
+Each tag's prefix (`vpc-`, `rds-`, `asg-`) selects which module to publish.
+
+Use a module from any config with:
+
+```hcl
+module "vpc" {
+  source  = "app.terraform.io/YOUR_ORG/vpc/aws"
+  version = "~> 1.0"
+  # ...inputs (see the module's own README)
+}
+```
+
+**Check:** in HCP Terraform, open **Registry → Modules**. Within a minute `vpc`,
+`rds` and `asg` show version **1.0.0**. Click one and read its **Inputs** and
+**Outputs** tabs — HCP built them from your `variables.tf` and `outputs.tf`.
 
 ---
 
 ## Lab 3: Publish new versions
 
-The `tfe` provider can only set a module's **first** version. To publish more,
-bump that module's `version` in `publish/variables.tf` and apply:
-`terraform_data.publish_version` then calls `publish_version.sh` (the HCP API)
-to publish it. The `modules` map is keyed per module, so **bumping one module's
-version publishes only that module** — the others are left exactly as they are.
+Versions are **immutable** — you don't edit a version, you **push a new tag**.
+Make a change, commit it, then tag the next semver. The tag's prefix picks the
+module, so tagging `vpc-v1.1.0` publishes only `vpc` — `rds` and `asg` are
+untouched, and nobody else is affected (it's your fork and your registry).
 
-> Branch-based publishing reads the **main** branch, so always **push** your
-> change to GitHub *before* `terraform apply`.
+> No more `terraform apply` here — you registered the modules in Lab 2, and the
+> registry now watches your tags.
 
 ### Grow `vpc` from 1.0.0 to 1.3.0 — one small README edit per version
 
-`modules/vpc/README.md` starts as a short stub. Add one section per version:
+`modules/vpc/README.md` starts short. Add one section per version:
 
-| Version | Small change to `modules/vpc/README.md` | In `publish/variables.tf` |
-|---|---|---|
-| 1.1.0 | add a `## Usage` example | `vpc = { ..., version = "1.1.0" }` |
-| 1.2.0 | add an `## Inputs` table (name, cidr, enable_nat) | `version = "1.2.0"` |
-| 1.3.0 | add an `## Outputs` table (vpc_id, private_subnets, ...) | `version = "1.3.0"` |
+| Version | Small change to `modules/vpc/README.md`           | Tag          |
+|---------|---------------------------------------------------|--------------|
+| 1.1.0   | add a `## Usage` example                          | `vpc-v1.1.0` |
+| 1.2.0   | add an `## Inputs` table (name, cidr, enable_nat) | `vpc-v1.2.0` |
+| 1.3.0   | add an `## Outputs` table (vpc_id, public_subnets)| `vpc-v1.3.0` |
 
 For each row:
 
 ```bash
+cd ~/class/infrastructure-engineering
 # 1. edit modules/vpc/README.md — add this version's section
-# 2. push it to main (the registry reads GitHub, not your laptop):
-git add modules/vpc/README.md
+# 2. commit it, then tag + push to release:
+git add class1_modules/modules/vpc/README.md
 git commit -m "vpc: README for 1.1.0"
-git push
-# 3. bump ONLY vpc's version in publish/variables.tf, then:
-cd class1_modules/publish
-terraform apply   # plan replaces terraform_data.publish_version["vpc"] only
-cd ../..
+git tag vpc-v1.1.0
+git push origin main vpc-v1.1.0
 ```
 
-**Check:** open **Registry → Modules → vpc**. A new version appears each time,
-and its page shows the README section you just added. `rds` and `asg` stay at
-`1.0.0` until you bump *their* version.
+**Check:** open **Registry → Modules → vpc**. A new version appears within a
+minute, and its page shows the README section you just added. `rds` and `asg`
+stay at `1.0.0` until you tag *their* next version.
 
 > Ask: classes 4 and 6 use `version = "~> 1.0"`. Will they pick up `1.1.0`? Will they pick up `2.0.0`?
 
@@ -226,13 +262,9 @@ and its page shows the README section you just added. `rds` and `asg` stay at
 
 ## Clean up
 
-Keep the modules until you finish class 6. They cost nothing. To remove them at the end:
-
-```bash
-cd class1_modules/publish
-terraform destroy
-cd ../..
-```
+Keep the modules until you finish class 6. They cost nothing (nothing runs in AWS).
+To remove one at the end, delete it in your own registry: **HCP Terraform →
+Registry → Modules → (pick the module) → Settings → Delete module**.
 
 ---
 
@@ -240,13 +272,17 @@ cd ../..
 
 | Error or symptom | Cause | Fix |
 |---|---|---|
-| Module shows **no versions** | The code is not on GitHub yet | `git push`, then wait a minute |
-| `Repository doesn't exist or isn't accessible` | The GitHub App cannot see your repo | GitHub → **Settings → Applications → Terraform Cloud → Configure**, add your copy of the repo |
-| `Module not installed` when you use the module | `source` has the wrong organization, or you are not logged in | Check the `Sadykov` part of `source`, run `terraform login` |
+| `init`/`apply` fails on auth | Not logged in | `terraform login` |
+| `init` can't find org/workspace | Env not set | `source setenv.sh` (and edit its two values) |
+| Remote run fails, token missing | Workspace is Remote-execution | Set the workspace's Execution Mode → **Local** |
+| Module registered but shows **no versions** | No tag pushed yet, or wrong prefix | Push `vpc-v1.0.0` (prefix + `v` + semver) |
+| Tag pushed but no new version | Tag didn't match `prefix + semver` | Use exactly `vpc-v1.2.3` style |
+| `could not find github app installation` | GitHub not connected to your org | Connect GitHub to your HCP org (one-time setup, step 3) |
+| `Module not installed` when you use it | Wrong org in `source`, or not logged in | Use `app.terraform.io/YOUR_ORG/vpc/aws`; `terraform login` |
 
 ## Homework
 
 1. Add a new optional input to `modules/vpc`, such as `enable_dns_hostnames` (default `true`).
-   Publish it as version `1.1.0`. (Look at how `enable_nat` is done.)
+   Release it as version `1.1.0` by pushing the tag `vpc-v1.1.0`. (Look at how `enable_nat` is done.)
 2. Why do modules have no `provider` block?
 3. What is the difference between a patch, minor and major version?

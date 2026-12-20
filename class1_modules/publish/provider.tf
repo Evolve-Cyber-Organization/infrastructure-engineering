@@ -1,4 +1,2 @@
-# Logs in with your `terraform login` token
-provider "tfe" {
-  organization = var.organization
-}
+# Authenticates with the token from `terraform login` (app.terraform.io).
+provider "tfe" {}

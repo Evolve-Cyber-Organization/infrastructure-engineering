@@ -1,37 +1,28 @@
 variable "organization" {
-  description = "Your HCP Terraform organization name"
+  description = "Your HCP Terraform organization name."
   type        = string
-  default     = "Sadykov"
 }
 
 variable "github_repo" {
-  description = "Your GitHub repo (owner/name) that holds the modules"
+  description = <<-EOT
+    YOUR fork, as "owner/name" — e.g. "your-github-username/infrastructure-engineering".
+    It must be a repo you can push tags to, so use your fork, not the class repo.
+  EOT
   type        = string
-  default     = "Evolve-Cyber-Organization/infrastructure-engineering"
 }
 
-# Each module says which folder in the repo to publish, and which version.
-# Bump a module's `version` and re-apply to publish a NEW version of ONLY that
-# module: each map key is independent, so changing `vpc` never touches `rds`
-# or `asg`. (See main.tf — the publisher is a per-module resource keyed here.)
+# Each module to register: which folder in the repo holds it, and the git tag
+# prefix that releases its versions. All three modules live in ONE repo, so each
+# needs its own prefix — push `vpc-v1.1.0` and only `vpc` is published.
 variable "modules" {
-  description = "Modules to publish: source folder + version"
+  description = "Modules to register: source folder + tag prefix."
   type = map(object({
     source_directory = string
-    version          = optional(string, "1.0.0")
+    tag_prefix       = string
   }))
   default = {
-    vpc = { 
-      source_directory = "class1_modules/modules/vpc"
-      version = "1.0.0" 
-    }
-    rds = { 
-      source_directory = "class1_modules/modules/rds"
-      version = "1.0.0" 
-    }
-    asg = { 
-      source_directory = "class1_modules/modules/asg" 
-      version = "1.0.0"
-    }
+    vpc = { source_directory = "class1_modules/modules/vpc", tag_prefix = "vpc-" }
+    rds = { source_directory = "class1_modules/modules/rds", tag_prefix = "rds-" }
+    asg = { source_directory = "class1_modules/modules/asg", tag_prefix = "asg-" }
   }
 }

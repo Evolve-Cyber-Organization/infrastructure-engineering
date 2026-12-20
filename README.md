@@ -177,6 +177,6 @@ Each class has its own clean-up section. If you did all seven classes, clean up 
 3. **Class 5:** `setup`
 4. **Class 4:** destroy the 3 workspaces' resources, then `setup`
 5. **Class 3:** `2_variable_set`, then `1_aws_oidc` (this deletes the OIDC provider, so do it last)
-6. **Class 1:** `publish` (removes the modules from your registry)
+6. **Class 1:** delete your `vpc`/`rds`/`asg` modules in HCP Terraform → **Registry → Modules → Settings → Delete** (nothing runs in AWS, so there's nothing to destroy)
 
 Class 2 creates nothing, so there is nothing to clean up.
