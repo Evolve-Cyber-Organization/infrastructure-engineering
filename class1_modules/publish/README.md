@@ -24,15 +24,41 @@ version by **pushing a git tag** — the registry imports it automatically.
 
 ## Register the modules (`terraform apply`, once)
 
-Edit the two values at the top of `setenv.sh` (your HCP org and your fork), then:
+Give `setenv.sh` your HCP org and your fork, then run the Terraform commands:
 
 ```bash
 cd ~/class/infrastructure-engineering/class1_modules/publish
-source setenv.sh      # points Terraform at your org + state workspace + fork
+source setenv.sh <hcp-org> <owner/repo>      # e.g. Sadykov farrukh90/infrastructure-engineering
 terraform login       # once
 terraform init
 terraform apply
 ```
+
+So for the example org/fork:
+
+```bash
+source setenv.sh Sadykov farrukh90/infrastructure-engineering
+```
+
+> **Two ways to pass your values:**
+> - **Arguments (nothing to edit):** `source setenv.sh <hcp-org> <owner/repo>` — as above.
+> - **Edit the file:** change the two defaults at the top of `setenv.sh`, then just `source setenv.sh`.
+>
+> **⚠️ `source` it — don't execute it.** Run `source setenv.sh ...` (or `. setenv.sh ...`),
+> **not** `./setenv.sh` or `bash setenv.sh`. The script `export`s environment variables
+> into your shell; if you execute it, those exports vanish the moment it exits and
+> Terraform won't see them. The guard stops you with `Run me as: source setenv.sh ...`
+> if you run it the wrong way.
+
+Confirm it worked — these should print your org, `class1-modules`, and your fork:
+
+```bash
+echo "$TF_CLOUD_ORGANIZATION / $TF_WORKSPACE"
+echo "$TF_VAR_github_repo"
+```
+
+If they come back empty, you executed the script instead of sourcing it — re-run
+`source setenv.sh`.
 
 You don't edit any `.tf` file — `setenv.sh` sets everything through the
 environment, so everyone runs the identical commands.
@@ -87,6 +113,8 @@ module "vpc" {
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `Run me as: source setenv.sh` | You executed the script | Run `source setenv.sh` (or `. setenv.sh`), not `./setenv.sh` |
+| Env vars empty after running it | Executed instead of sourced | `source setenv.sh`, then re-check with the `echo` commands above |
 | `init`/`apply` fails on auth | Not logged in | `terraform login` |
 | Remote run fails, token missing | Workspace is Remote-execution | Set Execution Mode → **Local** |
 | Module registered but **no versions** | No tag pushed yet, or wrong prefix | Push `vpc-v1.0.0` (prefix + `v` + semver) |
