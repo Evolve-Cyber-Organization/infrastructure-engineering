@@ -24,31 +24,30 @@ version by **pushing a git tag** — the registry imports it automatically.
 
 ## Register the modules (`terraform apply`, once)
 
-Give `setenv.sh` your HCP org and your fork, then run the Terraform commands:
+One command sets everything up — just pass your **HCP org**. Your fork is
+auto-detected from your git remote:
 
 ```bash
 cd ~/class/infrastructure-engineering/class1_modules/publish
-source setenv.sh <hcp-org> <owner/repo>      # e.g. Sadykov farrukh90/infrastructure-engineering
-terraform login       # once
+source setenv.sh Sadykov      # <- your HCP org name
+terraform login               # once
 terraform init
 terraform apply
 ```
 
-So for the example org/fork:
+You don't type any `export`s — that one `source` line sets them all. If your
+fork isn't detected correctly (e.g. you cloned the upstream, not your fork),
+pass it as a second argument:
 
 ```bash
 source setenv.sh Sadykov farrukh90/infrastructure-engineering
 ```
 
-> **Two ways to pass your values:**
-> - **Arguments (nothing to edit):** `source setenv.sh <hcp-org> <owner/repo>` — as above.
-> - **Edit the file:** change the two defaults at the top of `setenv.sh`, then just `source setenv.sh`.
->
-> **⚠️ `source` it — don't execute it.** Run `source setenv.sh ...` (or `. setenv.sh ...`),
-> **not** `./setenv.sh` or `bash setenv.sh`. The script `export`s environment variables
-> into your shell; if you execute it, those exports vanish the moment it exits and
-> Terraform won't see them. The guard stops you with `Run me as: source setenv.sh ...`
-> if you run it the wrong way.
+> **⚠️ `source` it — don't execute it.** Run `source setenv.sh Sadykov` (or
+> `. setenv.sh Sadykov`), **not** `./setenv.sh` or `bash setenv.sh`. The script
+> `export`s variables into your shell; if you execute it, they vanish the moment it
+> exits and Terraform won't see them. The guard stops you with
+> `Run me as: source setenv.sh <hcp-org>` if you run it the wrong way.
 
 Confirm it worked — these should print your org, `class1-modules`, and your fork:
 
