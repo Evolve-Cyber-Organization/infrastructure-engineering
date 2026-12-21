@@ -6,6 +6,9 @@ provider "registry.terraform.io/hashicorp/tfe" {
   constraints = "~> 0.84"
   hashes = [
     "h1:SWQujJbS+q2hNhUsRyzX46QsUhHbKjNqobumduUfEH0=",
+    "h1:XnkO8w9M05XHCxkWoSMUPeFMMdKUtVSeYb5vdA8xXJ4=",
+    "h1:aYa8/Z8rPUSyw3qdqn/5oaTmTDY0+HhqAkjdS+z8ydE=",
+    "h1:fEpDMnGfWcu2KYY2x3HsJXxXX2L/uYzxdpssI4h0kg8=",
     "zh:23b63166847cc78945fba3bf539a26717fdfdcc2ead1b534d1a7e7eede573b72",
     "zh:27115e128d4f59df758ff2acc332122d0723d2fa3ec3ede1e0464537fdd7c3bf",
     "zh:2f36fa5012b0877ad8987b07149615ef72602595bc97915e8717c130ddf0e806",
