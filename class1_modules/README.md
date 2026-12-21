@@ -159,8 +159,13 @@ just identity/access:
 
 1. **Fork this repo** on GitHub. You publish from your fork because you need to
    push tags (the class repo is read-only).
-2. **Create a free HCP Terraform org:** https://app.terraform.io
-3. **Connect GitHub to your org:** HCP → **Settings → Version Control → Providers
+2. **Clone YOUR fork in the lab** (the lab no longer ships the repo — you bring
+   your own):
+   ```bash
+   cd ~ && git clone https://github.com/<your-username>/infrastructure-engineering
+   ```
+3. **Create a free HCP Terraform org:** https://app.terraform.io
+4. **Connect GitHub to your org:** HCP → **Settings → Version Control → Providers
    → Connect to GitHub (GitHub App)**, and allow it to see your fork. This
    installs the "HCP Terraform" GitHub App on your account.
 
@@ -169,7 +174,7 @@ just identity/access:
 Log in first (so `setenv.sh` can create your state workspace), then:
 
 ```bash
-cd ~/class/infrastructure-engineering/class1_modules/publish
+cd ~/infrastructure-engineering/class1_modules/publish
 terraform login            # FIRST — setenv needs the token to create your workspace
 source setenv.sh Sadykov   # sets vars + creates the class1-modules workspace (Local exec)
 terraform init
@@ -186,7 +191,7 @@ They appear in **Registry → Modules** with **no versions yet** — tags add th
 ### Release v1.0.0 (push a tag per module)
 
 ```bash
-cd ~/class/infrastructure-engineering     # the repo root of your fork
+cd ~/infrastructure-engineering     # the repo root of your fork
 git tag vpc-v1.0.0 && git push origin vpc-v1.0.0
 git tag rds-v1.0.0 && git push origin rds-v1.0.0
 git tag asg-v1.0.0 && git push origin asg-v1.0.0
@@ -233,7 +238,7 @@ untouched, and nobody else is affected (it's your fork and your registry).
 For each row:
 
 ```bash
-cd ~/class/infrastructure-engineering
+cd ~/infrastructure-engineering
 # 1. edit modules/vpc/README.md — add this version's section
 # 2. commit it, then tag + push to release:
 git add class1_modules/modules/vpc/README.md

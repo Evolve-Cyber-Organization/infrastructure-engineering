@@ -10,8 +10,14 @@ identity/access:
 
 1. **Fork this repo** on GitHub (button top-right). You publish from your fork
    because you need to push tags, and the class repo is read-only.
-2. **Create a free HCP Terraform org:** https://app.terraform.io
-3. **Connect GitHub to your org:** HCP → your org → **Settings → Version Control →
+2. **Clone YOUR fork in the lab** and work from it:
+   ```bash
+   cd ~
+   git clone https://github.com/<your-username>/infrastructure-engineering
+   cd infrastructure-engineering/class1_modules/publish
+   ```
+3. **Create a free HCP Terraform org:** https://app.terraform.io
+4. **Connect GitHub to your org:** HCP → your org → **Settings → Version Control →
    Providers → Connect to GitHub (GitHub App)**, and give it access to your fork.
    This also installs the "HCP Terraform" GitHub App on your account (the config
    finds it automatically). *(This is the only browser step — the registry has to
@@ -20,10 +26,10 @@ identity/access:
 ## Register the modules (`terraform apply`, once)
 
 Log in first, then one `source` line sets the env **and creates your state
-workspace**. Pass your **HCP org**; your fork is auto-detected from git:
+workspace**. Pass your **HCP org**; your fork is auto-detected from your clone:
 
 ```bash
-cd ~/class/infrastructure-engineering/class1_modules/publish
+cd ~/infrastructure-engineering/class1_modules/publish   # your fork's clone
 terraform login               # FIRST — setenv needs the token to make your workspace
 source setenv.sh Sadykov      # sets env + creates the class1-modules workspace (Local exec)
 terraform init
