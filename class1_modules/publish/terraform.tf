@@ -1,14 +1,14 @@
 terraform {
-  # State is LOCAL (a terraform.tfstate file in this folder). We don't use an
-  # HCP workspace for state here — that would mean creating a workspace and
-  # flipping it to Local execution before you could do anything. Registering
-  # modules doesn't need remote state, so we keep setup to zero.
+  # Remote state in HCP Terraform. The org and workspace come from the
+  # ENVIRONMENT — TF_CLOUD_ORGANIZATION and TF_WORKSPACE — which `setenv.sh`
+  # sets for you, so you never edit this file.
   #
-  # The `tfe` provider still talks to your HCP org (that's where the registry
-  # lives); it authenticates with your `terraform login` token — no backend
-  # needed. Because state is local it lives only on this lab pod: if the pod is
-  # recycled and you re-run `apply`, see the README troubleshooting for the
-  # one-liner that handles "module already exists".
+  # You don't create the workspace by hand either: `setenv.sh` creates it (as
+  # **Local execution**) via the HCP API if it doesn't exist. Local execution is
+  # required because the `tfe` provider runs with your `terraform login` token on
+  # THIS machine; HCP only stores the state. (With the default "Remote" mode the
+  # run happens inside HCP, where that token isn't present, and it fails.)
+  cloud {}
 
   required_providers {
     tfe = {
