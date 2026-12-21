@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# setenv.sh — point Terraform at YOUR HCP org, YOUR state workspace, and YOUR
-# fork, so everyone in the class runs the exact same commands. You do NOT edit
-# any .tf file, and you do NOT type a pile of `export`s — this one line does it:
+# setenv.sh — point Terraform at YOUR HCP org (where your private registry
+# lives) and YOUR fork, so everyone in the class runs the exact same commands.
+# State is local, so there's no workspace to set up. You do NOT edit any .tf
+# file, and you do NOT type a pile of `export`s — this one line does it:
 #
 #        source setenv.sh <hcp-org>
 #        source setenv.sh Sadykov
@@ -29,7 +30,7 @@ else
     | sed -E 's#^git@github.com:##; s#^https://github.com/##; s#\.git$##')"
 fi
 
-# Guard: we need a real org before Terraform can talk to HCP.
+# Guard: we need a real org before the tfe provider can reach your registry.
 if [ -z "$HCP_ORG" ] || [ "$HCP_ORG" = "your-hcp-org" ]; then
   echo "✗ No HCP org given. Run:  source setenv.sh <your-hcp-org>"
   echo "    e.g.  source setenv.sh Sadykov"
@@ -41,19 +42,13 @@ if [ -z "$GITHUB_FORK" ]; then
   return 1
 fi
 
-# State backend: the empty `cloud {}` block in terraform.tf reads these.
-export TF_CLOUD_ORGANIZATION="$HCP_ORG"
-export TF_WORKSPACE="class1-modules"
-
-# Input variables for the publish config (variables.tf).
+# Input variables for the publish config (variables.tf). State is local, so
+# there are no TF_CLOUD_ORGANIZATION / TF_WORKSPACE backend vars to set.
 export TF_VAR_organization="$HCP_ORG"
 export TF_VAR_github_repo="$GITHUB_FORK"
 
 echo "✓ Terraform env ready:"
-echo "  HCP org / workspace : $TF_CLOUD_ORGANIZATION / $TF_WORKSPACE"
-echo "  your fork           : $TF_VAR_github_repo"
+echo "  HCP org (registry) : $TF_VAR_organization"
+echo "  your fork          : $TF_VAR_github_repo"
 echo
 echo "Next:  terraform login  →  terraform init  →  terraform apply"
-echo
-echo "One-time: in HCP, set workspace '$TF_WORKSPACE' Execution Mode = Local"
-echo "          (Settings → General). We run the tfe provider locally; HCP stores state."

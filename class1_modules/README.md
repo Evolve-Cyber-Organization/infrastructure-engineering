@@ -154,33 +154,34 @@ org — so you never collide with a classmate.
 
 ### One-time setup
 
+State is **local**, so there's no workspace to create or execution mode to set —
+just three identity/access steps:
+
 1. **Fork this repo** on GitHub. You publish from your fork because you need to
    push tags (the class repo is read-only).
 2. **Create a free HCP Terraform org:** https://app.terraform.io
 3. **Connect GitHub to your org:** HCP → **Settings → Version Control → Providers
    → Connect to GitHub (GitHub App)**, and allow it to see your fork. This
    installs the "HCP Terraform" GitHub App on your account.
-4. **Set the state workspace to Local execution** (we run the `tfe` provider
-   locally; HCP just stores state): in HCP, workspace `class1-modules` →
-   **Settings → General → Execution Mode → Local**.
-5. **Log in from the lab terminal:**
+4. **Log in from the lab terminal:**
    ```bash
    terraform login
    ```
 
 ### Register the modules (one `terraform apply`)
 
-Edit the two values at the top of `setenv.sh` (your HCP org and your fork), then:
+Pass your HCP org to `setenv.sh` (your fork is auto-detected from git), then:
 
 ```bash
 cd ~/class/infrastructure-engineering/class1_modules/publish
-source setenv.sh       # points Terraform at your org + state workspace + fork
+source setenv.sh Sadykov   # your HCP org; sets the publish vars (no exports to type)
 terraform init
-terraform apply        # registers vpc, rds, asg as tag-based modules
+terraform apply            # registers vpc, rds, asg as tag-based modules
 ```
 
-You don't edit any `.tf` file — everyone runs the identical commands; only
-`setenv.sh` differs per person.
+You don't edit any `.tf` file — everyone runs the identical commands; only the
+`source setenv.sh <org>` argument differs per person. (`source` it, don't execute
+it — see the detailed `publish/README.md`.)
 
 They appear in **Registry → Modules** with **no versions yet** — tags add those.
 `terraform output release_v1_0_0` prints the exact tag command for each module.
@@ -273,8 +274,8 @@ Registry → Modules → (pick the module) → Settings → Delete module**.
 | Error or symptom | Cause | Fix |
 |---|---|---|
 | `init`/`apply` fails on auth | Not logged in | `terraform login` |
-| `init` can't find org/workspace | Env not set | `source setenv.sh` (and edit its two values) |
-| Remote run fails, token missing | Workspace is Remote-execution | Set the workspace's Execution Mode → **Local** |
+| Publish vars empty | Env not set | `source setenv.sh <your-hcp-org>` (source it, don't execute) |
+| `module already exists` on re-apply | Local state lost (pod recycled) but module still in HCP | Re-import it, or delete the module in **Registry → Modules** and `apply` again |
 | Module registered but shows **no versions** | No tag pushed yet, or wrong prefix | Push `vpc-v1.0.0` (prefix + `v` + semver) |
 | Tag pushed but no new version | Tag didn't match `prefix + semver` | Use exactly `vpc-v1.2.3` style |
 | `could not find github app installation` | GitHub not connected to your org | Connect GitHub to your HCP org (one-time setup, step 3) |

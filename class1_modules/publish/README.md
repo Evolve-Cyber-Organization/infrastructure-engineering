@@ -4,7 +4,8 @@ You publish to **your own** HCP Terraform registry, from **your own fork** of th
 repo. `terraform apply` *registers* each module once; after that you release a new
 version by **pushing a git tag** — the registry imports it automatically.
 
-## One-time setup
+State is **local** here, so there's no workspace to create and no execution mode
+to flip — just three one-time things, all about identity/access:
 
 1. **Fork this repo** on GitHub (button top-right). You publish from your fork
    because you need to push tags, and the class repo is read-only.
@@ -12,12 +13,9 @@ version by **pushing a git tag** — the registry imports it automatically.
 3. **Connect GitHub to your org:** HCP → your org → **Settings → Version Control →
    Providers → Connect to GitHub (GitHub App)**, and give it access to your fork.
    This also installs the "HCP Terraform" GitHub App on your account (the config
-   finds it automatically).
-4. **Make the state workspace Local-execution.** In HCP create (or let `init`
-   create) the workspace `class1-modules`, then **Settings → General → Execution
-   Mode → Local → Save**. We run the `tfe` provider with your local login token;
-   HCP only stores the state.
-5. **Log in from your lab terminal:**
+   finds it automatically). *(This is the only browser step — the registry has to
+   be allowed to read your repo.)*
+4. **Log in from your lab terminal:**
    ```bash
    terraform login
    ```
@@ -49,15 +47,15 @@ source setenv.sh Sadykov farrukh90/infrastructure-engineering
 > exits and Terraform won't see them. The guard stops you with
 > `Run me as: source setenv.sh <hcp-org>` if you run it the wrong way.
 
-Confirm it worked — these should print your org, `class1-modules`, and your fork:
+Confirm it worked — these should print your HCP org and your fork:
 
 ```bash
-echo "$TF_CLOUD_ORGANIZATION / $TF_WORKSPACE"
+echo "$TF_VAR_organization"
 echo "$TF_VAR_github_repo"
 ```
 
 If they come back empty, you executed the script instead of sourcing it — re-run
-`source setenv.sh`.
+`source setenv.sh Sadykov`.
 
 You don't edit any `.tf` file — `setenv.sh` sets everything through the
 environment, so everyone runs the identical commands.
@@ -112,10 +110,10 @@ module "vpc" {
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Run me as: source setenv.sh` | You executed the script | Run `source setenv.sh` (or `. setenv.sh`), not `./setenv.sh` |
-| Env vars empty after running it | Executed instead of sourced | `source setenv.sh`, then re-check with the `echo` commands above |
+| `Run me as: source setenv.sh` | You executed the script | Run `source setenv.sh Sadykov` (or `. setenv.sh Sadykov`), not `./setenv.sh` |
+| Env vars empty after running it | Executed instead of sourced | `source setenv.sh Sadykov`, then re-check with the `echo` commands above |
 | `init`/`apply` fails on auth | Not logged in | `terraform login` |
-| Remote run fails, token missing | Workspace is Remote-execution | Set Execution Mode → **Local** |
+| `module already exists` on re-apply | Local state was lost (e.g. pod recycled) but the module is still in HCP | Re-import it, e.g. `terraform import 'tfe_registry_module.this["vpc"]' <org>/<name>/<provider>` — or delete the module in **Registry → Modules** and `apply` again |
 | Module registered but **no versions** | No tag pushed yet, or wrong prefix | Push `vpc-v1.0.0` (prefix + `v` + semver) |
 | `could not find github app installation` | GitHub not connected to your org, or wrong owner | Connect GitHub (step 3); `github_repo` owner must match |
 | Tag pushed but no version appears | Tag didn't match `prefix + semver` | Use exactly `vpc-v1.2.3` style |
